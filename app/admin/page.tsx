@@ -40,7 +40,7 @@ export default function AdminPage(){
  async function createStory(e:FormEvent){
   e.preventDefault();if(!supabase||!user)return;
   setBusy(true);setMessage("");
-  const slug=title.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString().slice(-5);
+  const slug = "news-" + Date.now().toString();
   const status=profile?.role==="admin"||profile?.role==="editor"?"published":"pending";
   const {error}=await supabase.from("stories").insert({slug,title_bn:title,title_en:titleEn,excerpt_bn:excerpt,body_bn:body,category,status,is_breaking:breaking,author_id:user.id,published_at:status==="published"?new Date().toISOString():null});
   setBusy(false);
