@@ -1,0 +1,1 @@
+import "./style.css"; export const metadata={title:"NEWS ORBIT | See Beyond the Headlines",description:"বাংলাদেশ ও বিশ্বের সংবাদ"}; export default function Layout({children}:{children:React.ReactNode}){return <html lang="bn"><body>{children}</body></html>}
