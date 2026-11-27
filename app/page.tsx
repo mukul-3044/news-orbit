@@ -1,1 +1,304 @@
-const cats=["জাতীয়","আন্তর্জাতিক","কৃষি","মৎস্য","প্রাণিসম্পদ","ব্যবসা-বাণিজ্য","খেলাধুলা","বিনোদন","আবহাওয়া","বিজ্ঞান ও প্রযুক্তি"]; const stories=[["কৃষি","জলবায়ু-সহনশীল কৃষি প্রযুক্তিতে নতুন সম্ভাবনা","নিরাপদ উৎপাদন, পানি সাশ্রয় ও প্রযুক্তি সম্প্রসারণে গুরুত্ব।"],["মৎস্য","টেকসই মৎস্যচাষে মানসম্মত পোনা গুরুত্বপূর্ণ","খামার ব্যবস্থাপনায় নিয়মিত পর্যবেক্ষণ প্রয়োজন।"],["ব্যবসা","ক্ষুদ্র উদ্যোক্তাদের বাজারসংযোগে নতুন উদ্যোগ","মূল্য সংযোজন ও পণ্যের মানোন্নয়নে জোর।"],["জাতীয়","দেশের উন্নয়ন ও নীতিনির্ধারণ নিয়ে আলোচনা","এটি ওয়েবসাইটের নকশা দেখানোর নমুনা শিরোনাম।"]]; export default function Home(){return <><div className="top">বাংলাদেশ ও বিশ্বের সংবাদ <span>বাংলা | English</span></div><header><div className="logo"><i>N</i><div>NEWS <b>ORBIT</b><small>SEE BEYOND THE HEADLINES.</small></div></div><label>বাংলাদেশ সংস্করণ　⌕</label></header><nav>{["প্রচ্ছদ",...cats].map(x=><a key={x} href="#news">{x}</a>)}</nav><div className="breaking"><b>BREAKING</b>　সর্বশেষ সংবাদ ও গুরুত্বপূর্ণ আপডেট　<small>ডেমো কনটেন্ট</small></div><main><section className="hero"><div><small className="eyebrow">আজকের প্রধান সংবাদ · NEWS ORBIT</small><em>বিশেষ প্রতিবেদন</em><h1>দেশ-বিদেশের খবর, তথ্য ও বিশ্লেষণ—এক জায়গায়</h1><p>বাংলাদেশ ও বিশ্বের জাতীয়, আন্তর্জাতিক, কৃষি, মৎস্য, প্রাণিসম্পদ, ব্যবসা ও অন্যান্য খাতের সংবাদ।</p><a className="btn" href="#news">সর্বশেষ সংবাদ পড়ুন ↗</a></div><div className="orb"><div>NEWS<br/>ORBIT</div></div></section><section id="news"><div className="heading"><small>LATEST UPDATES</small><h2>সর্বশেষ সংবাদ</h2></div><div className="grid">{stories.map((s,i)=><article key={s[1]}><div className={"art art"+i}><span>{s[0]}</span>NO.</div><small>{s[0]}　·　নমুনা</small><h3>{s[1]}</h3><p>{s[2]}</p></article>)}</div></section><section className="sectors"><small>SPECIAL COVERAGE</small><h2>কৃষি, মৎস্য ও প্রাণিসম্পদ</h2><p>উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।</p><div className="sectorgrid">{["কৃষি / AGRICULTURE","মৎস্য / FISHERIES","প্রাণিসম্পদ / LIVESTOCK"].map(x=><b key={x}>{x} ↗</b>)}</div></section><section className="lower"><div><small>NEWSROOM</small><h2>দেশ ও বিশ্ব</h2>{["জাতীয় সংবাদ","আন্তর্জাতিক সংবাদ","ব্যবসা-বাণিজ্য","খেলাধুলা ও বিনোদন"].map(x=><p className="row" key={x}>{x} <span>↗</span></p>)}</div><aside><small>WEATHER DESK</small><h2>আবহাওয়া</h2><p>স্থানীয় ও আন্তর্জাতিক আবহাওয়ার আপডেট</p><strong>☀</strong><small>লাইভ আবহাওয়া সংযোগ পরে যুক্ত হবে</small></aside></section></main><footer><h2>NEWS ORBIT</h2><b>SEE BEYOND THE HEADLINES.</b><p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p><small>© NEWS ORBIT · Demo website. যাচাইকৃত সংবাদ দিয়ে নমুনা কনটেন্ট প্রতিস্থাপন করুন।</small></footer></>}
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase-browser";
+
+const cats = [
+  "জাতীয়", "আন্তর্জাতিক", "কৃষি", "মৎস্য", "প্রাণিসম্পদ",
+  "ব্যবসা-বাণিজ্য", "খেলাধুলা", "বিনোদন", "আবহাওয়া",
+  "বিজ্ঞান ও প্রযুক্তি"
+];
+
+type Story = {
+  id: string;
+  slug: string;
+  title_bn: string;
+  title_en: string | null;
+  excerpt_bn: string | null;
+  excerpt_en: string | null;
+  body_bn: string | null;
+  body_en: string | null;
+  category: string;
+  image_url: string | null;
+  status: string;
+  is_breaking: boolean;
+  published_at: string | null;
+  created_at: string;
+};
+
+const categoryNames: Record<string, string> = {
+  national: "জাতীয়",
+  international: "আন্তর্জাতিক",
+  agriculture: "কৃষি",
+  fisheries: "মৎস্য",
+  livestock: "প্রাণিসম্পদ",
+  business: "ব্যবসা-বাণিজ্য",
+  sports: "খেলাধুলা",
+  entertainment: "বিনোদন",
+  weather: "আবহাওয়া",
+  science: "বিজ্ঞান ও প্রযুক্তি",
+  technology: "বিজ্ঞান ও প্রযুক্তি"
+};
+
+function categoryLabel(category: string) {
+  return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
+}
+
+function formatDate(date: string | null) {
+  if (!date) return "সর্বশেষ";
+  return new Intl.DateTimeFormat("bn-BD", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  }).format(new Date(date));
+}
+
+export default function Home() {
+  const [stories, setStories] = useState<Story[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadStories() {
+      const supabase = getSupabase();
+
+      if (!supabase) {
+        if (active) {
+          setError("Supabase connection পাওয়া যায়নি।");
+          setLoading(false);
+        }
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("stories")
+        .select(
+          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,is_breaking,published_at,created_at"
+        )
+        .eq("status", "published")
+        .order("published_at", { ascending: false })
+        .limit(30);
+
+      if (!active) return;
+
+      if (error) {
+        setError(error.message);
+        setStories([]);
+      } else {
+        setError("");
+        setStories((data || []) as Story[]);
+      }
+
+      setLoading(false);
+    }
+
+    loadStories();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const featured = stories[0];
+  const breaking = stories.find(s => s.is_breaking);
+  const breakingStories = stories.filter(s => s.is_breaking);
+
+  return (
+    <>
+      <div className="top">
+        বাংলাদেশ ও বিশ্বের সংবাদ
+        <span>বাংলা | English</span>
+      </div>
+
+      <header>
+        <div className="logo">
+          <i>N</i>
+          <div>
+            NEWS <b>ORBIT</b>
+            <small>SEE BEYOND THE HEADLINES.</small>
+          </div>
+        </div>
+        <label>বাংলাদেশ সংস্করণ　⌕</label>
+      </header>
+
+      <nav>
+        <a href="/">প্রচ্ছদ</a>
+        {cats.map(x => (
+          <a key={x} href="#news">{x}</a>
+        ))}
+      </nav>
+
+      <div className="breaking">
+        <b>BREAKING</b>
+        {breaking ? (
+          <>
+           　{breaking.title_bn}
+            <small>　{formatDate(breaking.published_at)}</small>
+          </>
+        ) : (
+          <>　সর্বশেষ সংবাদ ও গুরুত্বপূর্ণ আপডেট</>
+        )}
+      </div>
+
+      <main>
+        <section className="hero">
+          <div>
+            <small className="eyebrow">
+              আজকের প্রধান সংবাদ · NEWS ORBIT
+            </small>
+
+            <em>
+              {featured ? categoryLabel(featured.category) : "বিশেষ প্রতিবেদন"}
+            </em>
+
+            <h1>
+              {loading
+                ? "সংবাদ লোড হচ্ছে..."
+                : featured?.title_bn ||
+                  "দেশ-বিদেশের খবর, তথ্য ও বিশ্লেষণ—এক জায়গায়"}
+            </h1>
+
+            <p>
+              {featured?.excerpt_bn ||
+                "বাংলাদেশ ও বিশ্বের জাতীয়, আন্তর্জাতিক, কৃষি, মৎস্য, প্রাণিসম্পদ, ব্যবসা ও অন্যান্য খাতের সংবাদ।"}
+            </p>
+
+            <a className="btn" href="#news">
+              সর্বশেষ সংবাদ পড়ুন ↗
+            </a>
+          </div>
+
+          <div
+            className="orb"
+            style={
+              featured?.image_url
+                ? {
+                    backgroundImage: `url("${featured.image_url}")`,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center"
+                  }
+                : undefined
+            }
+          >
+            {!featured?.image_url && (
+              <div>NEWS<br />ORBIT</div>
+            )}
+          </div>
+        </section>
+
+        <section id="news">
+          <div className="heading">
+            <small>LATEST UPDATES</small>
+            <h2>সর্বশেষ সংবাদ</h2>
+          </div>
+
+          {loading && <p>সংবাদ লোড হচ্ছে...</p>}
+
+          {error && (
+            <p role="alert">
+              সংবাদ লোড করা যায়নি: {error}
+            </p>
+          )}
+
+          {!loading && !error && stories.length === 0 && (
+            <p>এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।</p>
+          )}
+
+          <div className="grid">
+            {stories.slice(0, 8).map((s, i) => (
+              <article key={s.id}>
+                <div
+                  className={`art art${i % 4}`}
+                  style={
+                    s.image_url
+                      ? {
+                          backgroundImage: `url("${s.image_url}")`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center"
+                        }
+                      : undefined
+                  }
+                >
+                  <span>{categoryLabel(s.category)}</span>
+                  {!s.image_url && "NEWS"}
+                </div>
+
+                <small>
+                  {categoryLabel(s.category)}　·　{formatDate(s.published_at)}
+                </small>
+
+                <h3>{s.title_bn}</h3>
+                <p>{s.excerpt_bn || ""}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="sectors">
+          <small>SPECIAL COVERAGE</small>
+          <h2>কৃষি, মৎস্য ও প্রাণিসম্পদ</h2>
+          <p>
+            উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।
+          </p>
+
+          <div className="sectorgrid">
+            {[
+              ["কৃষি / AGRICULTURE", "agriculture"],
+              ["মৎস্য / FISHERIES", "fisheries"],
+              ["প্রাণিসম্পদ / LIVESTOCK", "livestock"]
+            ].map(([name, category]) => (
+              <b key={category}>
+                {name} ↗
+                <small>
+                  {stories.filter(s => s.category === category).length} টি সংবাদ
+                </small>
+              </b>
+            ))}
+          </div>
+        </section>
+
+        <section className="lower">
+          <div>
+            <small>NEWSROOM</small>
+            <h2>দেশ ও বিশ্ব</h2>
+
+            {cats.map((category, index) => {
+              const keys = Object.keys(categoryNames).filter(
+                key => categoryNames[key] === category
+              );
+
+              const count = stories.filter(s =>
+                keys.includes(s.category?.toLowerCase())
+              ).length;
+
+              return (
+                <p className="row" key={category}>
+                  {category}
+                  <span>{count} টি সংবাদ　↗</span>
+                </p>
+              );
+            })}
+          </div>
+
+          <aside>
+            <small>NEWS DESK</small>
+            <h2>NEWS ORBIT</h2>
+            <p>বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ</p>
+            <strong>NEWS</strong>
+            <small>SEE BEYOND THE HEADLINES.</small>
+          </aside>
+        </section>
+      </main>
+
+      <footer>
+        <h2>NEWS ORBIT</h2>
+        <b>SEE BEYOND THE HEADLINES.</b>
+        <p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p>
+        <small>© NEWS ORBIT. All rights reserved.</small>
+      </footer>
+    </>
+  );
+}
