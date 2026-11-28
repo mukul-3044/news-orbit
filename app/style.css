@@ -711,3 +711,62 @@ footer small {
     gap: 8px;
   }
 }
+/* NEWS ORBIT IMAGE UPLOAD */
+
+.cmsImageUpload {
+  border: 1px solid #dce5de;
+  background: #f8fbf8;
+  border-radius: 6px;
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.cmsImageUpload h3 {
+  margin: 0;
+  color: #16452f;
+  font-size: 19px;
+}
+
+.cmsImageUpload p {
+  margin: 0;
+  color: #718077;
+}
+
+.cmsImageUpload small {
+  color: #718077;
+}
+
+.cmsImagePreview {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 12px;
+  background: white;
+  border: 1px solid #dce5de;
+  border-radius: 6px;
+}
+
+.cmsImagePreview img {
+  width: 180px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.cmsImagePreview div {
+  display: grid;
+  gap: 8px;
+}
+
+.cmsImagePreview button {
+  width: max-content;
+}
+
+@media (max-width: 600px) {
+  .cmsImagePreview img {
+    width: 100%;
+    height: 190px;
+  }
+}
