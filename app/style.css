@@ -438,14 +438,6 @@ section#news {
   min-height: 230px;
 }
 
-.lower > aside strong {
-  font-size: 70px;
-  color: #d49a36;
-  position: absolute;
-  right: 30px;
-  top: 70px;
-}
-
 .lower > aside > small:last-child {
   display: block;
   margin-top: 45px;
