@@ -1063,3 +1063,114 @@ footer small {
     max-height: 260px;
   }
 }
+/* =====================================
+   NEWS ORBIT - BREAKING NEWS TICKER
+===================================== */
+
+.breaking {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #f8eeee;
+  padding: 12px max(calc((100% - 1120px)/2), 20px);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.breaking-label {
+  flex-shrink: 0;
+  background: #c43b43;
+  color: #fff;
+  padding: 6px 12px;
+  font: 700 10px Manrope, sans-serif;
+  z-index: 2;
+}
+
+.breaking-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.breaking-track {
+  display: flex;
+  width: max-content;
+  animation: breaking-scroll 45s linear infinite;
+  will-change: transform;
+}
+
+.breaking-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 35px;
+  padding-right: 35px;
+}
+
+.breaking-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #193329;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.breaking-item:hover {
+  color: #c43b43;
+}
+
+.breaking-item small {
+  color: #9b6c6c;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.breaking-empty {
+  color: #718077;
+  font-size: 13px;
+}
+
+@keyframes breaking-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Pause when mouse is over ticker */
+
+.breaking-viewport:hover .breaking-track {
+  animation-play-state: paused;
+}
+
+/* Mobile */
+
+@media (max-width: 760px) {
+  .breaking {
+    gap: 9px;
+    padding: 10px 12px;
+  }
+
+  .breaking-group {
+    gap: 22px;
+    padding-right: 22px;
+  }
+
+  .breaking-item {
+    font-size: 12px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .breaking-track {
+    animation: none;
+  }
+}
