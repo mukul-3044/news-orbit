@@ -1,6 +1,6 @@
 
 "use client";
-
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 
@@ -207,8 +207,43 @@ export default function Home() {
             <p>এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।</p>
           )}
 
-          <div className="grid">
-            {stories.slice(0, 8).map((s, i) => (
+         <div className="grid">
+  {stories.slice(0, 8).map((s, i) => (
+    <article key={s.id}>
+      <Link
+        href={`/news/${encodeURIComponent(s.slug)}`}
+        style={{
+          display: "block",
+          color: "inherit",
+          textDecoration: "none"
+        }}
+      >
+        <div
+          className={`art art${i % 4}`}
+          style={
+            s.image_url
+              ? {
+                  backgroundImage: `url("${s.image_url}")`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center"
+                }
+              : undefined
+          }
+        >
+          <span>{categoryLabel(s.category)}</span>
+          {!s.image_url && "NEWS"}
+        </div>
+
+        <small>
+          {categoryLabel(s.category)} · {formatDate(s.published_at)}
+        </small>
+
+        <h3>{s.title_bn}</h3>
+        <p>{s.excerpt_bn || ""}</p>
+      </Link>
+    </article>
+  ))}
+</div>
               <article key={s.id}>
                 <div
                   className={`art art${i % 4}`}
