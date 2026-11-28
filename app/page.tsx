@@ -135,14 +135,12 @@ export default function Home() {
       {/* HEADER */}
 
       <header>
-        <div className="logo">
-          <i>N</i>
-
-          <div>
-            NEWS<b>BLOOM BD</b>
-            <small>SEE BEYOND THE HEADLINES</small>
-          </div>
-        </div>
+        <Link href="/" className="site-logo">
+  <img
+    src="/newsbloom-bd-logo.png"
+    alt="NEWSBLOOM BD"
+  />
+</Link>
 
         <label>বাংলাদেশ সংস্করণ　⌕</label>
       </header>
