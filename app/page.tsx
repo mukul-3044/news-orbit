@@ -6,16 +6,22 @@ import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 
 const cats = [
-  "জাতীয়",
-  "আন্তর্জাতিক",
-  "কৃষি",
-  "মৎস্য",
-  "প্রাণিসম্পদ",
-  "ব্যবসা-বাণিজ্য",
-  "খেলাধুলা",
-  "বিনোদন",
-  "আবহাওয়া",
-  "বিজ্ঞান ও প্রযুক্তি"
+  { label: "জাতীয়", slug: "national", keys: ["national"] },
+  { label: "রাজনীতি", slug: "politics", keys: ["politics"] },
+  { label: "আন্তর্জাতিক", slug: "international", keys: ["international", "world"] },
+  {
+    label: "কৃষি ও গ্রামীণ অর্থনীতি",
+    slug: "agriculture-rural-economy",
+    keys: ["agriculture", "fisheries", "livestock"]
+  },
+  { label: "ব্যবসা-বাণিজ্য", slug: "business", keys: ["business"] },
+  { label: "খেলাধুলা", slug: "sports", keys: ["sports"] },
+  { label: "বিনোদন", slug: "entertainment", keys: ["entertainment"] },
+  { label: "আবহাওয়া", slug: "weather", keys: ["weather"] },
+  { label: "বিজ্ঞান ও প্রযুক্তি", slug: "science", keys: ["science", "technology"] },
+  { label: "সম্পাদকীয়", slug: "editorial", keys: ["editorial"] },
+  { label: "চাকরি ও ক্যারিয়ার", slug: "jobs", keys: ["jobs"] },
+  { label: "শিক্ষা", slug: "education", keys: ["education"] }
 ];
 
 type Story = {
@@ -37,16 +43,21 @@ type Story = {
 
 const categoryNames: Record<string, string> = {
   national: "জাতীয়",
+  politics: "রাজনীতি",
   international: "আন্তর্জাতিক",
-  agriculture: "কৃষি",
-  fisheries: "মৎস্য",
-  livestock: "প্রাণিসম্পদ",
+  world: "আন্তর্জাতিক",
+  agriculture: "কৃষি ও গ্রামীণ অর্থনীতি",
+  fisheries: "কৃষি ও গ্রামীণ অর্থনীতি",
+  livestock: "কৃষি ও গ্রামীণ অর্থনীতি",
   business: "ব্যবসা-বাণিজ্য",
   sports: "খেলাধুলা",
   entertainment: "বিনোদন",
   weather: "আবহাওয়া",
   science: "বিজ্ঞান ও প্রযুক্তি",
-  technology: "বিজ্ঞান ও প্রযুক্তি"
+  technology: "বিজ্ঞান ও প্রযুক্তি",
+  editorial: "সম্পাদকীয়",
+  jobs: "চাকরি ও ক্যারিয়ার",
+  education: "শিক্ষা"
 };
 
 function categoryLabel(category: string) {
@@ -155,9 +166,12 @@ export default function Home() {
         <Link href="/archive">সংবাদ আর্কাইভ</Link>
 
         {cats.map(category => (
-          <a key={category} href="#news">
-            {category}
-          </a>
+          <Link
+            key={category.slug}
+            href={`/category/${category.slug}`}
+          >
+            {category.label}
+          </Link>
         ))}
       </nav>
 
@@ -363,7 +377,9 @@ export default function Home() {
           <small>SPECIAL COVERAGE</small>
 
           <h2>
-            কৃষি, মৎস্য ও প্রাণিসম্পদ
+            <Link href="/category/agriculture-rural-economy">
+              কৃষি ও গ্রামীণ অর্থনীতি
+            </Link>
           </h2>
 
           <p>
@@ -376,17 +392,21 @@ export default function Home() {
               ["মৎস্য / FISHERIES", "fisheries"],
               ["প্রাণিসম্পদ / LIVESTOCK", "livestock"]
             ].map(([name, category]) => (
-              <b key={category}>
-                {name} ↗
-
-                <small>
-                  {stories.filter(
-                    story =>
-                      story.category?.toLowerCase() === category
-                  ).length}{" "}
-                  টি সংবাদ
-                </small>
-              </b>
+              <Link
+                key={category}
+                href="/category/agriculture-rural-economy"
+                className="sector-category-link"
+              >
+                <b>
+                  {name} ↗
+                  <small>
+                    {stories.filter(
+                      story => story.category?.toLowerCase() === category
+                    ).length}{" "}
+                    টি সংবাদ
+                  </small>
+                </b>
+              </Link>
             ))}
           </div>
         </section>
@@ -400,22 +420,19 @@ export default function Home() {
             <h2>দেশ ও বিশ্ব</h2>
 
             {cats.map(category => {
-              const keys = Object.keys(categoryNames).filter(
-                key => categoryNames[key] === category
-              );
-
               const count = stories.filter(story =>
-                keys.includes(story.category?.toLowerCase())
+                category.keys.includes(story.category?.toLowerCase())
               ).length;
 
               return (
-                <p className="row" key={category}>
-                  {category}
-
-                  <span>
-                    {count} টি সংবাদ　↗
-                  </span>
-                </p>
+                <Link
+                  className="row"
+                  key={category.slug}
+                  href={`/category/${category.slug}`}
+                >
+                  {category.label}
+                  <span>{count} টি সংবাদ　↗</span>
+                </Link>
               );
             })}
           </div>
