@@ -13,10 +13,16 @@ import { getSupabase } from "@/lib/supabase-browser";
 type Story = {
   id: string;
   title_bn: string;
+  title_en: string | null;
+  excerpt_bn: string | null;
+  body_bn: string | null;
   category: string;
+  image_url: string | null;
   status: string;
-  created_at: string;
   slug: string;
+  is_breaking: boolean;
+  published_at: string | null;
+  created_at: string;
 };
 
 type Profile = {
@@ -59,8 +65,11 @@ const ALLOWED_TYPES = [
   "image/webp",
 ];
 
+const SELECT_FIELDS =
+  "id,title_bn,title_en,excerpt_bn,body_bn,category,image_url,status,slug,is_breaking,published_at,created_at";
+
 function categoryLabel(category: string) {
-  return categoryNames[category] || "অন্যান্য";
+  return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
 }
 
 function formatDate(date: string | null) {
@@ -75,57 +84,62 @@ function formatDate(date: string | null) {
 
 export default function AdminPage() {
   const supabase = getSupabase();
-
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const [stories, setStories] = useState<Story[]>([]);
-
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // News editor fields
   const [title, setTitle] = useState("");
   const [titleEn, setTitleEn] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [body, setBody] = useState("");
-
   const [category, setCategory] = useState("national");
   const [breaking, setBreaking] = useState(false);
 
+  // Image fields
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState("");
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
 
-  // Load profile and stories
+  // Edit mode
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const canManage =
+    profile?.role === "admin" || profile?.role === "editor";
+
+  // Load profile and news
   async function load() {
     if (!supabase || !user) return;
 
     const { data: p, error: profileError } = await supabase
       .from("profiles")
-      .select("full_name, role")
+      .select("full_name,role")
       .eq("id", user.id)
       .single();
 
     if (profileError) {
       setMessage("Profile load error: " + profileError.message);
-    } else {
-      setProfile(p as Profile);
+      setProfile(null);
+      return;
     }
+
+    setProfile(p as Profile);
 
     const { data, error } = await supabase
       .from("stories")
-      .select(
-        "id,title_bn,category,status,created_at,slug"
-      )
+      .select(SELECT_FIELDS)
       .order("created_at", { ascending: false })
       .limit(100);
 
     if (error) {
-      setMessage(error.message);
+      setMessage("News load error: " + error.message);
     } else {
       setStories((data || []) as Story[]);
     }
@@ -153,13 +167,14 @@ export default function AdminPage() {
       load();
     } else {
       setProfile(null);
+      setStories([]);
     }
   }, [user]);
 
-  // Image preview cleanup
+  // Clean up temporary image previews
   useEffect(() => {
     return () => {
-      if (imagePreview) {
+      if (imagePreview.startsWith("blob:")) {
         URL.revokeObjectURL(imagePreview);
       }
     };
@@ -168,7 +183,6 @@ export default function AdminPage() {
   // Image selection
   function handleImageChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-
     if (!file) return;
 
     setMessage("");
@@ -187,12 +201,32 @@ export default function AdminPage() {
 
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
+    setExistingImageUrl(null);
   }
 
-  // Remove image
+  // Remove selected or existing image
   function removeImage() {
     setImageFile(null);
     setImagePreview("");
+    setExistingImageUrl(null);
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  // Reset editor
+  function resetEditor() {
+    setTitle("");
+    setTitleEn("");
+    setExcerpt("");
+    setBody("");
+    setCategory("national");
+    setBreaking(false);
+    setImageFile(null);
+    setImagePreview("");
+    setExistingImageUrl(null);
+    setEditingId(null);
 
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
@@ -243,7 +277,6 @@ export default function AdminPage() {
   // Login
   async function login(e: FormEvent) {
     e.preventDefault();
-
     if (!supabase) return;
 
     setBusy(true);
@@ -255,33 +288,32 @@ export default function AdminPage() {
     });
 
     setBusy(false);
-
-    setMessage(
-      error ? error.message : "লগইন সফল।"
-    );
+    setMessage(error ? error.message : "লগইন সফল।");
   }
 
-  // Publish news
+  // Create or update news
   async function createStory(e: FormEvent) {
     e.preventDefault();
 
     if (!supabase || !user) return;
+
+    if (editingId && !canManage) {
+      setMessage("সংবাদ Edit করার অনুমতি নেই।");
+      return;
+    }
 
     if (imageFile && profile?.role !== "admin") {
       setMessage("শুধু Admin সংবাদে ছবি Upload করতে পারবেন।");
       return;
     }
 
+    if (!title.trim() || !excerpt.trim() || !body.trim()) {
+      setMessage("শিরোনাম, সংক্ষিপ্ত বিবরণ ও বিস্তারিত সংবাদ পূরণ করুন।");
+      return;
+    }
+
     setBusy(true);
     setMessage("");
-
-    const slug = "news-" + Date.now().toString();
-
-    const status =
-      profile?.role === "admin" ||
-      profile?.role === "editor"
-        ? "published"
-        : "pending";
 
     let uploaded: { url: string; path: string } | null = null;
 
@@ -294,50 +326,82 @@ export default function AdminPage() {
         }
       }
 
-      const { error } = await supabase
-        .from("stories")
-        .insert({
-          slug,
-          title_bn: title,
-          title_en: titleEn,
-          excerpt_bn: excerpt,
-          body_bn: body,
-          category,
-          status,
-          is_breaking: breaking,
-          image_url: uploaded?.url || null,
-          author_id: user.id,
-          published_at:
-            status === "published"
-              ? new Date().toISOString()
-              : null,
-        });
+      if (editingId) {
+        // Update existing news
+        const { error } = await supabase
+          .from("stories")
+          .update({
+            title_bn: title.trim(),
+            title_en: titleEn.trim() || null,
+            excerpt_bn: excerpt.trim(),
+            body_bn: body.trim(),
+            category,
+            is_breaking: breaking,
+            image_url: uploaded?.url || existingImageUrl,
+          })
+          .eq("id", editingId);
 
-      if (error) {
-        if (uploaded) {
-          await supabase.storage
-            .from("news-images")
-            .remove([uploaded.path]);
+        if (error) {
+          if (uploaded) {
+            await supabase.storage
+              .from("news-images")
+              .remove([uploaded.path]);
+          }
+
+          throw new Error("সংবাদ Update হয়নি: " + error.message);
         }
 
-        throw new Error("সংবাদ জমা হয়নি: " + error.message);
+        setMessage("সংবাদ সফলভাবে Update হয়েছে।");
+        resetEditor();
+        await load();
+      } else {
+        // Create new news
+        const slug = "news-" + Date.now().toString();
+
+        const status =
+          profile?.role === "admin" || profile?.role === "editor"
+            ? "published"
+            : "pending";
+
+        const { error } = await supabase
+          .from("stories")
+          .insert({
+            slug,
+            title_bn: title.trim(),
+            title_en: titleEn.trim() || null,
+            excerpt_bn: excerpt.trim(),
+            body_bn: body.trim(),
+            category,
+            status,
+            is_breaking: breaking,
+            image_url: uploaded?.url || null,
+            author_id: user.id,
+            published_at:
+              status === "published"
+                ? new Date().toISOString()
+                : null,
+          });
+
+        if (error) {
+          if (uploaded) {
+            await supabase.storage
+              .from("news-images")
+              .remove([uploaded.path]);
+          }
+
+          throw new Error("সংবাদ জমা হয়নি: " + error.message);
+        }
+
+        resetEditor();
+
+        setMessage(
+          status === "published"
+            ? "সংবাদ ও ছবি সফলভাবে প্রকাশিত হয়েছে।"
+            : "সংবাদ সম্পাদকের অনুমোদনের জন্য জমা হয়েছে।"
+        );
+
+        await load();
       }
-
-      setTitle("");
-      setTitleEn("");
-      setExcerpt("");
-      setBody("");
-      setCategory("national");
-      setBreaking(false);
-      removeImage();
-
-      setMessage(
-        status === "published"
-          ? "সংবাদ ও ছবি সফলভাবে প্রকাশিত হয়েছে।"
-          : "সংবাদ সম্পাদকের অনুমোদনের জন্য জমা হয়েছে।"
-      );
-
-      await load();
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -349,14 +413,108 @@ export default function AdminPage() {
     }
   }
 
-  // Change news status
+  // Load news into editor
+  function editStory(story: Story) {
+    if (!canManage) {
+      setMessage("সংবাদ Edit করার অনুমতি নেই।");
+      return;
+    }
+
+    setEditingId(story.id);
+    setTitle(story.title_bn);
+    setTitleEn(story.title_en || "");
+    setExcerpt(story.excerpt_bn || "");
+    setBody(story.body_bn || "");
+    setCategory(story.category);
+    setBreaking(story.is_breaking);
+    setImageFile(null);
+    setExistingImageUrl(story.image_url);
+    setImagePreview(story.image_url || "");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
+    setMessage("সংবাদ Edit করার জন্য লোড হয়েছে।");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  }
+
+  // Toggle breaking news
+  async function toggleBreaking(story: Story) {
+    if (!supabase || !canManage) return;
+
+    const nextValue = !story.is_breaking;
+
+    setBusy(true);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("stories")
+      .update({ is_breaking: nextValue })
+      .eq("id", story.id);
+
+    setBusy(false);
+
+    if (error) {
+      setMessage("Breaking Status Update হয়নি: " + error.message);
+      return;
+    }
+
+    setMessage(
+      nextValue
+        ? "সংবাদটি Breaking News হিসেবে যুক্ত হয়েছে।"
+        : "সংবাদটি Breaking News থেকে সরানো হয়েছে।"
+    );
+
+    await load();
+  }
+
+  // Delete news
+  async function deleteStory(story: Story) {
+    if (!supabase || !canManage) return;
+
+    const confirmed = window.confirm(
+      `আপনি কি নিশ্চিত যে "${story.title_bn}" সংবাদটি Delete করতে চান? এই কাজটি ফিরিয়ে নেওয়া যাবে না।`
+    );
+
+    if (!confirmed) return;
+
+    setBusy(true);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("stories")
+      .delete()
+      .eq("id", story.id);
+
+    setBusy(false);
+
+    if (error) {
+      setMessage("সংবাদ Delete হয়নি: " + error.message);
+      return;
+    }
+
+    if (editingId === story.id) {
+      resetEditor();
+    }
+
+    setMessage("সংবাদ সফলভাবে Delete হয়েছে।");
+    await load();
+  }
+
+  // Change publication status
   async function changeStatus(
     id: string,
     status: "published" | "rejected"
   ) {
-    if (!supabase) return;
+    if (!supabase || !canManage) return;
 
     setBusy(true);
+    setMessage("");
 
     const { error } = await supabase
       .from("stories")
@@ -382,9 +540,9 @@ export default function AdminPage() {
   async function logout() {
     await supabase?.auth.signOut();
 
+    resetEditor();
     setProfile(null);
     setStories([]);
-    removeImage();
   }
 
   // Supabase check
@@ -404,12 +562,8 @@ export default function AdminPage() {
     return (
       <main className="wrap section adminPage">
         <div className="eyebrow">NEWS ORBIT CMS</div>
-
         <h1>অ্যাডমিন / সাংবাদিক লগইন</h1>
-
-        <p>
-          অনুমোদিত অ্যাকাউন্ট দিয়ে প্রবেশ করুন।
-        </p>
+        <p>অনুমোদিত অ্যাকাউন্ট দিয়ে প্রবেশ করুন।</p>
 
         <form className="cmsForm" onSubmit={login}>
           <label>
@@ -442,7 +596,7 @@ export default function AdminPage() {
     );
   }
 
-  // Live preview content
+  // Live preview
   const previewTitle = title || "আপনার সংবাদের শিরোনাম এখানে";
   const previewExcerpt =
     excerpt || "সংবাদের সংক্ষিপ্ত বিবরণ এখানে দেখা যাবে।";
@@ -452,7 +606,8 @@ export default function AdminPage() {
   return (
     <main className="wrap section adminPage">
 
-      {/* Dashboard Header */}
+      {/* DASHBOARD HEADER */}
+
       <div className="cmsTop">
         <div>
           <div className="eyebrow">
@@ -473,34 +628,41 @@ export default function AdminPage() {
       </div>
 
       {message && (
-        <p className="cmsMessage">{message}</p>
+        <p className="cmsMessage" role="status">
+          {message}
+        </p>
       )}
 
       {/* TWO COLUMN EDITOR */}
+
       <div className="cmsEditorLayout">
 
-        {/* LEFT: NEWS EDITOR */}
+        {/* LEFT: EDITOR */}
+
         <section className="cmsPanel cmsEditorColumn">
 
           <div className="cmsEditorHeading">
             <div>
-              <h2>নতুন সংবাদ তৈরি করুন</h2>
-              <small>সংবাদ লিখুন ও প্রয়োজনীয় তথ্য যুক্ত করুন</small>
+              <h2>
+                {editingId ? "সংবাদ Edit করুন" : "নতুন সংবাদ তৈরি করুন"}
+              </h2>
+
+              <small>
+                {editingId
+                  ? "পুরোনো সংবাদের তথ্য পরিবর্তন করুন"
+                  : "সংবাদ লিখুন ও প্রয়োজনীয় তথ্য যুক্ত করুন"}
+              </small>
             </div>
 
             <span className="cmsLiveBadge">
-              EDITOR
+              {editingId ? "EDIT MODE" : "EDITOR"}
             </span>
           </div>
 
-          <form
-            className="cmsForm"
-            onSubmit={createStory}
-          >
+          <form className="cmsForm" onSubmit={createStory}>
 
             <label>
               বাংলা শিরোনাম
-
               <input
                 required
                 value={title}
@@ -511,7 +673,6 @@ export default function AdminPage() {
 
             <label>
               English headline
-
               <input
                 value={titleEn}
                 onChange={(e) => setTitleEn(e.target.value)}
@@ -521,7 +682,6 @@ export default function AdminPage() {
 
             <label>
               বিভাগ
-
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -536,7 +696,6 @@ export default function AdminPage() {
 
             <label>
               সংক্ষিপ্ত বিবরণ
-
               <textarea
                 required
                 rows={3}
@@ -548,7 +707,6 @@ export default function AdminPage() {
 
             <label>
               বিস্তারিত সংবাদ
-
               <textarea
                 required
                 rows={10}
@@ -559,18 +717,15 @@ export default function AdminPage() {
             </label>
 
             {/* IMAGE UPLOAD */}
+
             <div className="cmsImageUpload">
               <h3>Featured Image</h3>
-
-              <p>
-                সংবাদের প্রধান ছবি নির্বাচন করুন।
-              </p>
+              <p>সংবাদের প্রধান ছবি নির্বাচন করুন।</p>
 
               {profile?.role === "admin" ? (
                 <>
                   <label>
                     ছবি নির্বাচন করুন
-
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -579,9 +734,7 @@ export default function AdminPage() {
                     />
                   </label>
 
-                  <small>
-                    JPG, PNG, WEBP · সর্বোচ্চ 10 MB
-                  </small>
+                  <small>JPG, PNG, WEBP · সর্বোচ্চ 10 MB</small>
 
                   {imagePreview && (
                     <div className="cmsImagePreview">
@@ -591,16 +744,16 @@ export default function AdminPage() {
                       />
 
                       <div>
-                        <b>{imageFile?.name}</b>
+                        <b>
+                          {imageFile?.name ||
+                            (existingImageUrl ? "বর্তমান ছবি" : "")}
+                        </b>
 
-                        <small>
-                          {imageFile
-                            ? (
-                                imageFile.size /
-                                (1024 * 1024)
-                              ).toFixed(2) + " MB"
-                            : ""}
-                        </small>
+                        {imageFile && (
+                          <small>
+                            {(imageFile.size / (1024 * 1024)).toFixed(2)} MB
+                          </small>
+                        )}
 
                         <button
                           type="button"
@@ -627,23 +780,37 @@ export default function AdminPage() {
                 checked={breaking}
                 onChange={(e) => setBreaking(e.target.checked)}
               />
-
               Breaking News হিসেবে চিহ্নিত করুন
             </label>
 
-            <button disabled={busy}>
-              {busy
-                ? "সংরক্ষণ হচ্ছে..."
-                : profile?.role === "admin" ||
-                  profile?.role === "editor"
-                ? "সংবাদ প্রকাশ করুন"
-                : "সম্পাদকের কাছে জমা দিন"}
-            </button>
+            <div className="cmsEditorActions">
+              <button disabled={busy}>
+                {busy
+                  ? "সংরক্ষণ হচ্ছে..."
+                  : editingId
+                  ? "পরিবর্তন Save করুন"
+                  : canManage
+                  ? "সংবাদ প্রকাশ করুন"
+                  : "সম্পাদকের কাছে জমা দিন"}
+              </button>
+
+              {editingId && (
+                <button
+                  type="button"
+                  className="secondaryBtn"
+                  disabled={busy}
+                  onClick={resetEditor}
+                >
+                  Edit বাতিল করুন
+                </button>
+              )}
+            </div>
 
           </form>
         </section>
 
         {/* RIGHT: LIVE PREVIEW */}
+
         <aside className="cmsLivePreview">
 
           <div className="cmsPreviewHeader">
@@ -652,9 +819,7 @@ export default function AdminPage() {
               <h2>সংবাদের প্রিভিউ</h2>
             </div>
 
-            <span className="cmsLiveDot">
-              ● LIVE
-            </span>
+            <span className="cmsLiveDot">● LIVE</span>
           </div>
 
           <div className="cmsPreviewPage">
@@ -674,14 +839,10 @@ export default function AdminPage() {
               </div>
             )}
 
-            <h1>
-              {previewTitle}
-            </h1>
+            <h1>{previewTitle}</h1>
 
             {titleEn && (
-              <p className="cmsPreviewEnglish">
-                {titleEn}
-              </p>
+              <p className="cmsPreviewEnglish">{titleEn}</p>
             )}
 
             <div className="cmsPreviewMeta">
@@ -712,7 +873,6 @@ export default function AdminPage() {
             <div className="cmsPreviewFooter">
               NEWS ORBIT · SEE BEYOND THE HEADLINES.
             </div>
-
           </div>
 
           <p className="cmsPreviewNote">
@@ -724,38 +884,120 @@ export default function AdminPage() {
       </div>
 
       {/* NEWS MANAGEMENT */}
+
       <section className="cmsPanel">
-        <h2>সংবাদ ব্যবস্থাপনা</h2>
+
+        <div className="cmsManagementHeader">
+          <div>
+            <h2>সংবাদ ব্যবস্থাপনা</h2>
+            <p>
+              মোট {stories.length} টি সংবাদ
+            </p>
+          </div>
+        </div>
 
         {stories.length === 0 ? (
           <p>এখনো কোনো সংবাদ পাওয়া যায়নি।</p>
         ) : (
           <div className="cmsStories">
-            {stories.map((s) => (
-              <div className="cmsStory" key={s.id}>
-                <div>
-                  <b>{s.title_bn}</b>
+
+            {stories.map((story) => (
+              <div className="cmsStory" key={story.id}>
+
+                <div className="cmsStoryInfo">
+                  <b>{story.title_bn}</b>
 
                   <small>
-                    {categoryLabel(s.category)} · {s.status} ·{" "}
-                    {new Date(s.created_at).toLocaleDateString("bn-BD")}
+                    {categoryLabel(story.category)} ·{" "}
+                    {story.status} ·{" "}
+                    {formatDate(story.created_at)}
                   </small>
+
+                  <div className="cmsStoryBadges">
+                    {story.status === "published" && (
+                      <span className="cmsStatusPublished">
+                        Published
+                      </span>
+                    )}
+
+                    {story.status === "pending" && (
+                      <span className="cmsStatusPending">
+                        Pending
+                      </span>
+                    )}
+
+                    {story.status === "rejected" && (
+                      <span className="cmsStatusRejected">
+                        Rejected
+                      </span>
+                    )}
+
+                    {story.is_breaking && (
+                      <span className="cmsStatusBreaking">
+                        BREAKING
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                {(profile?.role === "admin" ||
-                  profile?.role === "editor") &&
-                  s.status !== "published" && (
+                {canManage && (
+                  <div className="cmsStoryActions">
+
                     <button
+                      type="button"
+                      className="cmsEditBtn"
                       disabled={busy}
-                      onClick={() =>
-                        changeStatus(s.id, "published")
+                      onClick={() => editStory(story)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className={
+                        story.is_breaking
+                          ? "cmsBreakingOnBtn"
+                          : "cmsBreakingOffBtn"
+                      }
+                      disabled={busy || story.status !== "published"}
+                      onClick={() => toggleBreaking(story)}
+                      title={
+                        story.status !== "published"
+                          ? "প্রকাশিত সংবাদে এই অপশন ব্যবহার করা যাবে"
+                          : ""
                       }
                     >
-                      Publish
+                      {story.is_breaking
+                        ? "Breaking OFF"
+                        : "Breaking ON"}
                     </button>
-                  )}
+
+                    <button
+                      type="button"
+                      className="cmsDeleteBtn"
+                      disabled={busy}
+                      onClick={() => deleteStory(story)}
+                    >
+                      Delete
+                    </button>
+
+                    {story.status === "pending" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          changeStatus(story.id, "published")
+                        }
+                      >
+                        Publish
+                      </button>
+                    )}
+                  </div>
+                )}
+
               </div>
             ))}
+
           </div>
         )}
       </section>
