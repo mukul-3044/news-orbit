@@ -111,8 +111,11 @@ export default function Home() {
     };
   }, []);
 
-  const featured = stories[0];
-  const breaking = stories.find(s => s.is_breaking);
+const featured = stories[0];
+
+const breakingStories = stories.filter(
+  story => story.is_breaking
+);
 
   return (
     <>
