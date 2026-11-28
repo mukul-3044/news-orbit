@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -138,8 +139,8 @@ export default function Home() {
           <i>N</i>
 
           <div>
-            NEWSBLOOM BD</b>
-            <small>SEE BEYOND THE HEADLINES.</small>
+            NEWS<b>BLOOM BD</b>
+            <small>SEE BEYOND THE HEADLINES</small>
           </div>
         </div>
 
@@ -166,7 +167,6 @@ export default function Home() {
         {breakingStories.length > 0 ? (
           <div className="breaking-viewport">
             <div className="breaking-track">
-
               {[0, 1].map(copy => (
                 <div
                   className="breaking-group"
@@ -191,7 +191,6 @@ export default function Home() {
                   ))}
                 </div>
               ))}
-
             </div>
           </div>
         ) : (
@@ -209,7 +208,6 @@ export default function Home() {
 
         <section className="hero">
           <div>
-
             <small className="eyebrow">
               আজকের প্রধান সংবাদ · NEWSBLOOM BD
             </small>
@@ -262,7 +260,6 @@ export default function Home() {
                 সর্বশেষ সংবাদ পড়ুন ↗
               </a>
             )}
-
           </div>
 
           <div
@@ -279,7 +276,9 @@ export default function Home() {
           >
             {!featured?.image_url && (
               <div>
-               NEWSBLOOM BD
+                NEWS
+                <br />
+                BLOOM BD
               </div>
             )}
           </div>
@@ -288,7 +287,6 @@ export default function Home() {
         {/* LATEST NEWS SECTION */}
 
         <section id="news">
-
           <div className="heading">
             <small>LATEST UPDATES</small>
             <h2>সর্বশেষ সংবাদ</h2>
@@ -311,10 +309,8 @@ export default function Home() {
           )}
 
           <div className="grid">
-
             {stories.slice(0, 8).map((story, index) => (
               <article key={story.id}>
-
                 <Link
                   href={`/news/${encodeURIComponent(
                     story.slug
@@ -326,7 +322,6 @@ export default function Home() {
                     height: "100%"
                   }}
                 >
-
                   <div
                     className={`art art${index % 4}`}
                     style={
@@ -354,18 +349,15 @@ export default function Home() {
                   <h3>{story.title_bn}</h3>
 
                   <p>{story.excerpt_bn || ""}</p>
-
                 </Link>
               </article>
             ))}
-
           </div>
         </section>
 
         {/* SPECIAL COVERAGE */}
 
         <section className="sectors">
-
           <small>SPECIAL COVERAGE</small>
 
           <h2>
@@ -377,7 +369,6 @@ export default function Home() {
           </p>
 
           <div className="sectorgrid">
-
             {[
               ["কৃষি / AGRICULTURE", "agriculture"],
               ["মৎস্য / FISHERIES", "fisheries"],
@@ -395,22 +386,18 @@ export default function Home() {
                 </small>
               </b>
             ))}
-
           </div>
         </section>
 
         {/* NEWSROOM SECTION */}
 
         <section className="lower">
-
           <div>
-
             <small>NEWSROOM</small>
 
             <h2>দেশ ও বিশ্ব</h2>
 
             {cats.map(category => {
-
               const keys = Object.keys(categoryNames).filter(
                 key => categoryNames[key] === category
               );
@@ -429,11 +416,9 @@ export default function Home() {
                 </p>
               );
             })}
-
           </div>
 
           <aside>
-
             <small>NEWS DESK</small>
 
             <h2>NEWSBLOOM BD</h2>
@@ -445,9 +430,8 @@ export default function Home() {
             <strong>NEWS</strong>
 
             <small>
-              SEE BEYOND THE HEADLINES.
+              SEE BEYOND THE HEADLINES
             </small>
-
           </aside>
         </section>
 
@@ -456,11 +440,10 @@ export default function Home() {
       {/* FOOTER */}
 
       <footer>
-
         <h2>NEWSBLOOM BD</h2>
 
         <b>
-          SEE BEYOND THE HEADLINES.
+          SEE BEYOND THE HEADLINES
         </b>
 
         <p>
@@ -470,7 +453,6 @@ export default function Home() {
         <small>
           © NEWSBLOOM BD. All rights reserved.
         </small>
-
       </footer>
     </>
   );
