@@ -82,6 +82,7 @@ export default function Home() {
   const [stories, setStories] = useState<Story[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -145,34 +146,52 @@ export default function Home() {
 
       {/* HEADER */}
 
-      <header>
-        <Link href="/" className="site-logo">
-  <img
-    src="/newsbloom-bd-logo.png"
-    alt="NEWSBLOOM BD"
-  />
-</Link>
+      <header className="site-header">
+        <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD homepage">
+          <img
+            src="/newsbloom-bd-logo.png"
+            alt="NEWSBLOOM BD"
+          />
+        </Link>
 
-        <label>বাংলাদেশ সংস্করণ　⌕</label>
+        <label className="edition-label">বাংলাদেশ সংস্করণ　⌕</label>
+
+        <button
+          type="button"
+          className="mobile-menu-toggle"
+          aria-label={menuOpen ? "মেনু বন্ধ করুন" : "মেনু খুলুন"}
+          aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
+          onClick={() => setMenuOpen(open => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
       </header>
 
-      {/* NAVIGATION */}
+      {/* RESPONSIVE NAVIGATION */}
 
-      <nav>
-        <Link href="/">প্রচ্ছদ</Link>
+      <nav
+        id="primary-navigation"
+        className={`site-nav${menuOpen ? " is-open" : ""}`}
+        aria-label="প্রধান নেভিগেশন"
+      >
+        <div className="site-nav-inner">
+          <Link href="/" onClick={() => setMenuOpen(false)}>প্রচ্ছদ</Link>
+          <Link href="/search" onClick={() => setMenuOpen(false)}>সার্চ</Link>
+          <Link href="/archive" onClick={() => setMenuOpen(false)}>সংবাদ আর্কাইভ</Link>
 
-        {/* SEARCH AND ARCHIVE LINKS */}
-        <Link href="/search">সার্চ</Link>
-        <Link href="/archive">সংবাদ আর্কাইভ</Link>
-
-        {cats.map(category => (
-          <Link
-            key={category.slug}
-            href={`/category/${category.slug}`}
-          >
-            {category.label}
-          </Link>
-        ))}
+          {cats.map(category => (
+            <Link
+              key={category.slug}
+              href={`/category/${category.slug}`}
+              onClick={() => setMenuOpen(false)}
+            >
+              {category.label}
+            </Link>
+          ))}
+        </div>
       </nav>
 
       {/* BREAKING NEWS TICKER */}
