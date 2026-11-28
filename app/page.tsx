@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -50,7 +49,11 @@ const categoryNames: Record<string, string> = {
 };
 
 function categoryLabel(category: string) {
-  return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
+  return (
+    categoryNames[category?.toLowerCase()] ||
+    category ||
+    "অন্যান্য"
+  );
 }
 
 function formatDate(date: string | null) {
@@ -111,22 +114,29 @@ export default function Home() {
     };
   }, []);
 
-const featured = stories[0];
+  // Featured news
+  const featured = stories[0];
 
-const breakingStories = stories.filter(
-  story => story.is_breaking
-);
+  // All published breaking news
+  const breakingStories = stories.filter(
+    story => story.is_breaking
+  );
 
   return (
     <>
+      {/* TOP BAR */}
+
       <div className="top">
         বাংলাদেশ ও বিশ্বের সংবাদ
         <span>বাংলা | English</span>
       </div>
 
+      {/* HEADER */}
+
       <header>
         <div className="logo">
           <i>N</i>
+
           <div>
             NEWS <b>ORBIT</b>
             <small>SEE BEYOND THE HEADLINES.</small>
@@ -136,34 +146,70 @@ const breakingStories = stories.filter(
         <label>বাংলাদেশ সংস্করণ　⌕</label>
       </header>
 
+      {/* NAVIGATION */}
+
       <nav>
         <a href="/">প্রচ্ছদ</a>
 
-        {cats.map(x => (
-          <a key={x} href="#news">
-            {x}
+        {cats.map(category => (
+          <a key={category} href="#news">
+            {category}
           </a>
         ))}
       </nav>
 
-      <div className="breaking">
-        <b>BREAKING</b>
+      {/* BREAKING NEWS TICKER */}
 
-        {breaking ? (
-          <>
-           　{breaking.title_bn}
-            <small>　{formatDate(breaking.published_at)}</small>
-          </>
+      <div className="breaking">
+        <b className="breaking-label">BREAKING</b>
+
+        {breakingStories.length > 0 ? (
+          <div className="breaking-viewport">
+            <div className="breaking-track">
+
+              {[0, 1].map(copy => (
+                <div
+                  className="breaking-group"
+                  key={copy}
+                  aria-hidden={copy === 1}
+                >
+                  {breakingStories.map(story => (
+                    <Link
+                      key={`${copy}-${story.id}`}
+                      href={`/news/${encodeURIComponent(
+                        story.slug
+                      )}`}
+                      className="breaking-item"
+                      tabIndex={copy === 1 ? -1 : undefined}
+                    >
+                      <span>{story.title_bn}</span>
+
+                      <small>
+                        {formatDate(story.published_at)}
+                      </small>
+                    </Link>
+                  ))}
+                </div>
+              ))}
+
+            </div>
+          </div>
         ) : (
-          <>　সর্বশেষ সংবাদ ও গুরুত্বপূর্ণ আপডেট</>
+          <div className="breaking-empty">
+            সর্বশেষ সংবাদ ও গুরুত্বপূর্ণ আপডেট
+          </div>
         )}
       </div>
 
+      {/* MAIN CONTENT */}
+
       <main>
+
         {/* HERO SECTION */}
 
         <section className="hero">
           <div>
+
             <small className="eyebrow">
               আজকের প্রধান সংবাদ · NEWS ORBIT
             </small>
@@ -175,25 +221,27 @@ const breakingStories = stories.filter(
             </em>
 
             {featured ? (
-  <Link
-    href={`/news/${encodeURIComponent(featured.slug)}`}
-    style={{
-      color: "inherit",
-      textDecoration: "none",
-      display: "block"
-    }}
-  >
-    <h1 style={{ cursor: "pointer" }}>
-      {featured.title_bn}
-    </h1>
-  </Link>
-) : (
-  <h1>
-    {loading
-      ? "সংবাদ লোড হচ্ছে..."
-      : "দেশ-বিদেশের খবর, তথ্য ও বিশ্লেষণ—এক জায়গায়"}
-  </h1>
-)}
+              <Link
+                href={`/news/${encodeURIComponent(
+                  featured.slug
+                )}`}
+                style={{
+                  color: "inherit",
+                  textDecoration: "none",
+                  display: "block"
+                }}
+              >
+                <h1 style={{ cursor: "pointer" }}>
+                  {featured.title_bn}
+                </h1>
+              </Link>
+            ) : (
+              <h1>
+                {loading
+                  ? "সংবাদ লোড হচ্ছে..."
+                  : "দেশ-বিদেশের খবর, তথ্য ও বিশ্লেষণ—এক জায়গায়"}
+              </h1>
+            )}
 
             <p>
               {featured?.excerpt_bn ||
@@ -203,7 +251,9 @@ const breakingStories = stories.filter(
             {featured?.slug ? (
               <Link
                 className="btn"
-                href={`/news/${encodeURIComponent(featured.slug)}`}
+                href={`/news/${encodeURIComponent(
+                  featured.slug
+                )}`}
               >
                 বিস্তারিত সংবাদ পড়ুন ↗
               </Link>
@@ -212,6 +262,7 @@ const breakingStories = stories.filter(
                 সর্বশেষ সংবাদ পড়ুন ↗
               </a>
             )}
+
           </div>
 
           <div
@@ -239,12 +290,15 @@ const breakingStories = stories.filter(
         {/* LATEST NEWS SECTION */}
 
         <section id="news">
+
           <div className="heading">
             <small>LATEST UPDATES</small>
             <h2>সর্বশেষ সংবাদ</h2>
           </div>
 
-          {loading && <p>সংবাদ লোড হচ্ছে...</p>}
+          {loading && (
+            <p>সংবাদ লোড হচ্ছে...</p>
+          )}
 
           {error && (
             <p role="alert">
@@ -253,14 +307,20 @@ const breakingStories = stories.filter(
           )}
 
           {!loading && !error && stories.length === 0 && (
-            <p>এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।</p>
+            <p>
+              এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।
+            </p>
           )}
 
           <div className="grid">
-            {stories.slice(0, 8).map((s, i) => (
-              <article key={s.id}>
+
+            {stories.slice(0, 8).map((story, index) => (
+              <article key={story.id}>
+
                 <Link
-                  href={`/news/${encodeURIComponent(s.slug)}`}
+                  href={`/news/${encodeURIComponent(
+                    story.slug
+                  )}`}
                   style={{
                     display: "block",
                     color: "inherit",
@@ -268,48 +328,58 @@ const breakingStories = stories.filter(
                     height: "100%"
                   }}
                 >
+
                   <div
-                    className={`art art${i % 4}`}
+                    className={`art art${index % 4}`}
                     style={
-                      s.image_url
+                      story.image_url
                         ? {
-                            backgroundImage: `url("${s.image_url}")`,
+                            backgroundImage: `url("${story.image_url}")`,
                             backgroundSize: "cover",
                             backgroundPosition: "center"
                           }
                         : undefined
                     }
                   >
-                    <span>{categoryLabel(s.category)}</span>
-                    {!s.image_url && "NEWS"}
+                    <span>
+                      {categoryLabel(story.category)}
+                    </span>
+
+                    {!story.image_url && "NEWS"}
                   </div>
 
                   <small>
-                    {categoryLabel(s.category)}　·　
-                    {formatDate(s.published_at)}
+                    {categoryLabel(story.category)}　·　
+                    {formatDate(story.published_at)}
                   </small>
 
-                  <h3>{s.title_bn}</h3>
+                  <h3>{story.title_bn}</h3>
 
-                  <p>{s.excerpt_bn || ""}</p>
+                  <p>{story.excerpt_bn || ""}</p>
+
                 </Link>
               </article>
             ))}
+
           </div>
         </section>
 
         {/* SPECIAL COVERAGE */}
 
         <section className="sectors">
+
           <small>SPECIAL COVERAGE</small>
 
-          <h2>কৃষি, মৎস্য ও প্রাণিসম্পদ</h2>
+          <h2>
+            কৃষি, মৎস্য ও প্রাণিসম্পদ
+          </h2>
 
           <p>
             উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।
           </p>
 
           <div className="sectorgrid">
+
             {[
               ["কৃষি / AGRICULTURE", "agriculture"],
               ["মৎস্য / FISHERIES", "fisheries"],
@@ -320,67 +390,89 @@ const breakingStories = stories.filter(
 
                 <small>
                   {stories.filter(
-                    s => s.category?.toLowerCase() === category
+                    story =>
+                      story.category?.toLowerCase() === category
                   ).length}{" "}
                   টি সংবাদ
                 </small>
               </b>
             ))}
+
           </div>
         </section>
 
         {/* NEWSROOM SECTION */}
 
         <section className="lower">
+
           <div>
+
             <small>NEWSROOM</small>
 
             <h2>দেশ ও বিশ্ব</h2>
 
             {cats.map(category => {
+
               const keys = Object.keys(categoryNames).filter(
                 key => categoryNames[key] === category
               );
 
-              const count = stories.filter(s =>
-                keys.includes(s.category?.toLowerCase())
+              const count = stories.filter(story =>
+                keys.includes(story.category?.toLowerCase())
               ).length;
 
               return (
                 <p className="row" key={category}>
                   {category}
-                  <span>{count} টি সংবাদ　↗</span>
+
+                  <span>
+                    {count} টি সংবাদ　↗
+                  </span>
                 </p>
               );
             })}
+
           </div>
 
           <aside>
+
             <small>NEWS DESK</small>
 
             <h2>NEWS ORBIT</h2>
 
-            <p>বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ</p>
+            <p>
+              বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ
+            </p>
 
             <strong>NEWS</strong>
 
-            <small>SEE BEYOND THE HEADLINES.</small>
+            <small>
+              SEE BEYOND THE HEADLINES.
+            </small>
+
           </aside>
         </section>
+
       </main>
 
       {/* FOOTER */}
 
       <footer>
+
         <h2>NEWS ORBIT</h2>
 
-        <b>SEE BEYOND THE HEADLINES.</b>
+        <b>
+          SEE BEYOND THE HEADLINES.
+        </b>
 
         <p>
           আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা
         </p>
 
-        <small>© NEWS ORBIT. All rights reserved.</small>
+        <small>
+          © NEWS ORBIT. All rights reserved.
+        </small>
+
       </footer>
     </>
   );
