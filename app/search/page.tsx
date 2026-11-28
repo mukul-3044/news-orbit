@@ -74,7 +74,11 @@ function formatDate(value: string | null) {
 
 function safeSearchTerm(value: string) {
   // Keep letters, numbers, spaces and hyphens to avoid PostgREST filter syntax.
-  return value.replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  return value
+    .replace(/[(),.*%\\'"]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 100);
 }
 
 export default async function SearchPage({
@@ -277,4 +281,3 @@ export default async function SearchPage({
     </>
   );
 }
-
