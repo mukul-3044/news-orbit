@@ -425,7 +425,7 @@ export default function Home() {
               বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ
             </p>
 
-            <strong>NEWS</strong>
+
 
             <small>
               SEE BEYOND THE HEADLINES
