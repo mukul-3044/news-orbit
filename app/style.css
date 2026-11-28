@@ -1335,3 +1335,25 @@ footer small {
     transition-duration: .01ms !important;
   }
 }
+/* NEWSBLOOM BD OFFICIAL LOGO */
+
+.site-logo {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.site-logo img {
+  display: block;
+  width: 340px;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 760px) {
+  .site-logo img {
+    width: 235px;
+  }
+}
