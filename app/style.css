@@ -1,2 +1,713 @@
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@500;700;800&display=swap');*{box-sizing:border-box}body{margin:0;color:#1b2d23;font-family:'Hind Siliguri',sans-serif}.top{background:#123f2d;color:#e1eee5;padding:9px max(calc((100% - 1120px)/2),20px);font-size:12px}.top span{float:right}header{max-width:1120px;margin:auto;height:105px;display:flex;align-items:center;justify-content:space-between}.logo{display:flex;gap:13px;align-items:center;font:800 27px Manrope;letter-spacing:-1px;color:#16452f}.logo i{font-style:normal;background:#155c3d;color:white;border-radius:50%;padding:12px 17px}.logo b{color:#258257}.logo small{display:block;font:700 9px Manrope;letter-spacing:2px;color:#7a8a80;margin-top:4px}header label{color:#718077;font-size:13px}nav{border-block:1px solid #e5ebe6;padding:14px max(calc((100% - 1120px)/2),20px);display:flex;gap:23px;overflow:auto;white-space:nowrap;font-weight:600;font-size:14px}.breaking{background:#f8eeee;padding:12px max(calc((100% - 1120px)/2),20px);font-size:13px}.breaking b{background:#c43b43;color:white;padding:5px 10px;font:700 10px Manrope}.breaking small{color:#9b6c6c}main{max-width:1120px;margin:auto}.hero{padding:55px 0;display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:center;border-bottom:1px solid #e5ebe6}.eyebrow,section small{color:#218052;font:700 10px Manrope;letter-spacing:1.5px}em{display:block;background:#eaf3ed;color:#155c3d;width:max-content;padding:5px 12px;margin:15px 0;font-style:normal;font-size:12px}h1{font-size:43px;line-height:1.3;margin:12px 0}.hero p{font-size:17px;color:#6d7c72;line-height:1.8}.btn{display:inline-block;background:#155c3d;color:white;padding:12px 18px;margin-top:12px;text-decoration:none}.orb{height:330px;background:linear-gradient(135deg,#e9f1e9,#d2e4d7);display:grid;place-items:center}.orb div{width:155px;height:155px;background:#155c3d;border-radius:50%;display:grid;place-content:center;text-align:center;color:white;font:800 25px/1.2 Manrope;box-shadow:0 20px 50px #16452f35}section#news{padding:45px 0}.heading h2,.sectors h2,.lower h2{font-size:30px;margin:6px 0 22px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}article{border:1px solid #e5ebe6;padding-bottom:15px}article>small,article h3,article p{margin:12px 14px;display:block}article>small{color:#258257}article h3{font-size:18px;line-height:1.5}article p{color:#718077;font-size:13px;line-height:1.7}.art{height:135px;background:#e8f0e9;display:grid;place-items:center;color:#567561;font:800 32px Manrope;position:relative}.art span{position:absolute;top:10px;left:10px;background:white;padding:4px 8px;font:12px 'Hind Siliguri'}.art1{background:#e9edf1}.art2{background:#f1ece3}.art3{background:#f1e8e8}.sectors{background:#123f2d;color:white;padding:42px;margin:15px 0 40px}.sectors small{color:#b6d4c0}.sectors p{color:#c4d6ca}.sectorgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:25px}.sectorgrid b{background:#194e37;border:1px solid #52745f;padding:22px}.lower{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;padding-bottom:55px}.row{border-bottom:1px solid #e5ebe6;padding:13px 0;font-size:17px}.row span{float:right;color:#218052}aside{background:#eaf2eb;padding:28px;position:relative;min-height:230px}aside strong{font-size:70px;color:#d49a36;position:absolute;right:30px;top:70px}aside>small:last-child{display:block;margin-top:45px;color:#748278}footer{background:#102f23;color:#e2eee5;text-align:center;padding:40px 20px}footer h2{font:800 25px Manrope}footer b{color:#a8cbb5;font:700 10px Manrope;letter-spacing:2px}footer p{color:#c2d4c8}footer small{color:#92aa9a}@media(max-width:760px){header{padding:0 18px;height:85px}.logo{font-size:21px}.logo i{padding:10px 14px}header label{display:none}main{padding:0 17px}.hero{grid-template-columns:1fr;padding:35px 0}.hero h1{font-size:32px}.orb{height:245px}.grid{grid-template-columns:1fr 1fr}.lower{grid-template-columns:1fr}.sectorgrid{grid-template-columns:1fr}.sectors{padding:28px 20px}}@media(max-width:460px){.grid{grid-template-columns:1fr}.art{height:155px}.top{font-size:10px}}
-.cmsForm{display:grid;gap:14px;max-width:760px}.cmsForm label{display:grid;gap:6px;font-weight:600}.cmsForm input,.cmsForm textarea,.cmsForm select{width:100%;padding:12px;border:1px solid #dce5de;border-radius:5px;font:inherit;background:#fff;color:#1b2d23}.cmsForm button,.cmsStory button,.secondaryBtn{border:0;background:#155c3d;color:#fff;padding:12px 18px;font:600 14px 'Hind Siliguri',sans-serif;cursor:pointer;border-radius:4px;width:max-content}.cmsForm button:disabled{opacity:.6}.cmsPanel{border:1px solid #e3eae4;padding:24px;margin:24px 0;background:#fff}.cmsPanel h2{margin-top:0}.cmsTop{display:flex;justify-content:space-between;align-items:center;gap:20px}.secondaryBtn{background:#eaf2eb;color:#155c3d}.cmsMessage{padding:12px;background:#eef5ef;color:#155c3d;border-left:3px solid #218052}.cmsStories{display:grid}.cmsStory{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:13px 0;border-bottom:1px solid #e7ece8}.cmsStory small{display:block;color:#77847b;font-size:12px;margin-top:4px}.cmsStory button{padding:7px 12px}.checkLabel{display:flex!important;align-items:center}.checkLabel input{width:auto!important}
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@500;700;800&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #1b2d23;
+  font-family: 'Hind Siliguri', sans-serif;
+}
+
+.top {
+  background: #123f2d;
+  color: #e1eee5;
+  padding: 9px max(calc((100% - 1120px)/2), 20px);
+  font-size: 12px;
+}
+
+.top span {
+  float: right;
+}
+
+/* Homepage header */
+
+header {
+  max-width: 1120px;
+  margin: auto;
+  height: 105px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  font: 800 27px Manrope;
+  letter-spacing: -1px;
+  color: #16452f;
+}
+
+.logo i {
+  font-style: normal;
+  background: #155c3d;
+  color: white;
+  border-radius: 50%;
+  padding: 12px 17px;
+}
+
+.logo b {
+  color: #258257;
+}
+
+.logo small {
+  display: block;
+  font: 700 9px Manrope;
+  letter-spacing: 2px;
+  color: #7a8a80;
+  margin-top: 4px;
+}
+
+header label {
+  color: #718077;
+  font-size: 13px;
+}
+
+nav {
+  border-block: 1px solid #e5ebe6;
+  padding: 14px max(calc((100% - 1120px)/2), 20px);
+  display: flex;
+  gap: 23px;
+  overflow: auto;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+nav a {
+  color: #155c3d;
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: #258257;
+}
+
+.breaking {
+  background: #f8eeee;
+  padding: 12px max(calc((100% - 1120px)/2), 20px);
+  font-size: 13px;
+}
+
+.breaking b {
+  background: #c43b43;
+  color: white;
+  padding: 5px 10px;
+  font: 700 10px Manrope;
+}
+
+.breaking small {
+  color: #9b6c6c;
+}
+
+main {
+  max-width: 1120px;
+  margin: auto;
+}
+
+/* Homepage hero */
+
+.hero {
+  padding: 55px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 35px;
+  align-items: center;
+  border-bottom: 1px solid #e5ebe6;
+}
+
+.eyebrow,
+section small {
+  color: #218052;
+  font: 700 10px Manrope;
+  letter-spacing: 1.5px;
+}
+
+em {
+  display: block;
+  background: #eaf3ed;
+  color: #155c3d;
+  width: max-content;
+  padding: 5px 12px;
+  margin: 15px 0;
+  font-style: normal;
+  font-size: 12px;
+}
+
+h1 {
+  font-size: 43px;
+  line-height: 1.3;
+  margin: 12px 0;
+}
+
+.hero p {
+  font-size: 17px;
+  color: #6d7c72;
+  line-height: 1.8;
+}
+
+.btn {
+  display: inline-block;
+  background: #155c3d;
+  color: white;
+  padding: 12px 18px;
+  margin-top: 12px;
+  text-decoration: none;
+}
+
+.orb {
+  height: 330px;
+  background: linear-gradient(135deg, #e9f1e9, #d2e4d7);
+  display: grid;
+  place-items: center;
+}
+
+.orb div {
+  width: 155px;
+  height: 155px;
+  background: #155c3d;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: white;
+  font: 800 25px/1.2 Manrope;
+  box-shadow: 0 20px 50px #16452f35;
+}
+
+/* Latest news */
+
+section#news {
+  padding: 45px 0;
+}
+
+.heading h2,
+.sectors h2,
+.lower h2 {
+  font-size: 30px;
+  margin: 6px 0 22px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 17px;
+}
+
+article {
+  border: 1px solid #e5ebe6;
+  padding-bottom: 15px;
+}
+
+article > small,
+article h3,
+article p {
+  margin: 12px 14px;
+  display: block;
+}
+
+article > small {
+  color: #258257;
+}
+
+article h3 {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+article p {
+  color: #718077;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.art {
+  height: 135px;
+  background: #e8f0e9;
+  display: grid;
+  place-items: center;
+  color: #567561;
+  font: 800 32px Manrope;
+  position: relative;
+}
+
+.art span {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: white;
+  padding: 4px 8px;
+  font: 12px 'Hind Siliguri';
+}
+
+.art1 {
+  background: #e9edf1;
+}
+
+.art2 {
+  background: #f1ece3;
+}
+
+.art3 {
+  background: #f1e8e8;
+}
+
+/* Special coverage */
+
+.sectors {
+  background: #123f2d;
+  color: white;
+  padding: 42px;
+  margin: 15px 0 40px;
+}
+
+.sectors small {
+  color: #b6d4c0;
+}
+
+.sectors p {
+  color: #c4d6ca;
+}
+
+.sectorgrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.sectorgrid b {
+  background: #194e37;
+  border: 1px solid #52745f;
+  padding: 22px;
+}
+
+/* Lower section */
+
+.lower {
+  display: grid;
+  grid-template-columns: 1.3fr .7fr;
+  gap: 40px;
+  padding-bottom: 55px;
+}
+
+.row {
+  border-bottom: 1px solid #e5ebe6;
+  padding: 13px 0;
+  font-size: 17px;
+}
+
+.row span {
+  float: right;
+  color: #218052;
+}
+
+aside {
+  background: #eaf2eb;
+  padding: 28px;
+  position: relative;
+  min-height: 230px;
+}
+
+aside strong {
+  font-size: 70px;
+  color: #d49a36;
+  position: absolute;
+  right: 30px;
+  top: 70px;
+}
+
+aside > small:last-child {
+  display: block;
+  margin-top: 45px;
+  color: #748278;
+}
+
+/* Footer */
+
+footer {
+  background: #102f23;
+  color: #e2eee5;
+  text-align: center;
+  padding: 40px 20px;
+}
+
+footer h2 {
+  font: 800 25px Manrope;
+}
+
+footer b {
+  color: #a8cbb5;
+  font: 700 10px Manrope;
+  letter-spacing: 2px;
+}
+
+footer p {
+  color: #c2d4c8;
+}
+
+footer small {
+  color: #92aa9a;
+}
+
+/* CMS styles */
+
+.cmsForm {
+  display: grid;
+  gap: 14px;
+  max-width: 760px;
+}
+
+.cmsForm label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.cmsForm input,
+.cmsForm textarea,
+.cmsForm select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce5de;
+  border-radius: 5px;
+  font: inherit;
+  background: #fff;
+  color: #1b2d23;
+}
+
+.cmsForm button,
+.cmsStory button,
+.secondaryBtn {
+  border: 0;
+  background: #155c3d;
+  color: #fff;
+  padding: 12px 18px;
+  font: 600 14px 'Hind Siliguri', sans-serif;
+  cursor: pointer;
+  border-radius: 4px;
+  width: max-content;
+}
+
+.cmsForm button:disabled {
+  opacity: .6;
+}
+
+.cmsPanel {
+  border: 1px solid #e3eae4;
+  padding: 24px;
+  margin: 24px 0;
+  background: #fff;
+}
+
+.cmsPanel h2 {
+  margin-top: 0;
+}
+
+.cmsTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.secondaryBtn {
+  background: #eaf2eb;
+  color: #155c3d;
+}
+
+.cmsMessage {
+  padding: 12px;
+  background: #eef5ef;
+  color: #155c3d;
+  border-left: 3px solid #218052;
+}
+
+.cmsStories {
+  display: grid;
+}
+
+.cmsStory {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e7ece8;
+}
+
+.cmsStory small {
+  display: block;
+  color: #77847b;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.cmsStory button {
+  padding: 7px 12px;
+}
+
+.checkLabel {
+  display: flex !important;
+  align-items: center;
+}
+
+.checkLabel input {
+  width: auto !important;
+}
+
+/* ==================================
+   NEWS ORBIT ARTICLE PAGE
+================================== */
+
+.article-page {
+  width: 100%;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 35px 24px 65px;
+  color: #193329;
+}
+
+/* Important: Do not use global header styling here */
+
+.article-header {
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  height: auto !important;
+  margin: 40px 0 0 !important;
+  padding: 0 !important;
+}
+
+.article-brand {
+  color: #176044;
+  font-family: Manrope, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.article-category {
+  display: inline-block;
+  background: #eaf3ed;
+  color: #155c3d;
+  padding: 7px 15px;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.article-header h1 {
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: clamp(30px, 5vw, 46px);
+  line-height: 1.45;
+  font-weight: 700;
+  color: #193329;
+  margin: 10px 0 20px;
+}
+
+.article-title-en {
+  font-size: 18px;
+  color: #718077;
+  line-height: 1.8;
+  margin: 0 0 20px;
+}
+
+.article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 25px;
+  color: #718078;
+  font-size: 14px;
+  padding: 15px 0 20px;
+  border-bottom: 1px solid #dce6df;
+}
+
+.article-image {
+  margin: 30px 0 35px;
+}
+
+.article-image img {
+  display: block;
+  width: 100%;
+  max-height: 560px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.article-image figcaption {
+  color: #718078;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.article-image-placeholder {
+  min-height: 320px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #e9f1e9, #d2e4d7);
+  color: #155c3d;
+  font: 800 32px Manrope, sans-serif;
+  margin: 30px 0 35px;
+}
+
+.article-excerpt {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.9;
+  color: #34483e;
+  border-left: 4px solid #176044;
+  padding: 12px 20px;
+  margin: 25px 0 35px;
+  background: #f5f8f5;
+}
+
+.article-body {
+  display: block;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 25px 0 0 !important;
+  max-width: 100%;
+  font-family: 'Hind Siliguri', sans-serif;
+  font-size: 19px;
+  line-height: 2.1;
+  color: #293b32;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.article-english {
+  margin-top: 45px;
+  padding-top: 25px;
+  border-top: 1px solid #dce6df;
+}
+
+.article-english h2 {
+  font-size: 23px;
+  margin-bottom: 15px;
+}
+
+.article-english p {
+  font-size: 17px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  color: #34483e;
+  overflow-wrap: anywhere;
+}
+
+.article-footer {
+  margin-top: 50px;
+  padding: 25px 0;
+  border-top: 1px solid #dce6df;
+}
+
+.article-footer a {
+  color: #176044;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+  header {
+    padding: 0 18px;
+    height: 85px;
+  }
+
+  .logo {
+    font-size: 21px;
+  }
+
+  .logo i {
+    padding: 10px 14px;
+  }
+
+  header label {
+    display: none;
+  }
+
+  main {
+    padding: 0 17px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 35px 0;
+  }
+
+  .hero h1 {
+    font-size: 32px;
+  }
+
+  .orb {
+    height: 245px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lower {
+    grid-template-columns: 1fr;
+  }
+
+  .sectorgrid {
+    grid-template-columns: 1fr;
+  }
+
+  .sectors {
+    padding: 28px 20px;
+  }
+
+  .article-page {
+    padding: 25px 18px 45px;
+  }
+
+  .article-header {
+    margin-top: 30px !important;
+  }
+
+  .article-header h1 {
+    font-size: 32px;
+    line-height: 1.5;
+  }
+
+  .article-excerpt {
+    font-size: 18px;
+  }
+
+  .article-body {
+    font-size: 18px;
+    line-height: 2;
+  }
+
+  .article-image-placeholder {
+    min-height: 220px;
+  }
+}
+
+@media (max-width: 460px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .art {
+    height: 155px;
+  }
+
+  .top {
+    font-size: 10px;
+  }
+
+  .article-header h1 {
+    font-size: 29px;
+  }
+
+  .article-meta {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
