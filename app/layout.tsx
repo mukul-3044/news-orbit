@@ -1,14 +1,59 @@
+import type { Metadata } from "next";
 import "./style.css";
 
-export const metadata = {
-  title: "NEWSBLOOM BD | See Beyond the Headlines",
+const siteUrl = "https://news-orbit-tau.vercel.app";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "NEWSBLOOM BD | See Beyond the Headlines",
+    template: "%s | NEWSBLOOM BD",
+  },
   description:
-    "NEWSBLOOM BD — বাংলাদেশের জাতীয়, আন্তর্জাতিক, কৃষি, মৎস্য, প্রাণিসম্পদ ও বিশ্বের সর্বশেষ সংবাদ।",
+    "NEWSBLOOM BD — বাংলাদেশের জাতীয়, আন্তর্জাতিক, রাজনীতি, কৃষি ও গ্রামীণ অর্থনীতি, ব্যবসা, খেলাধুলা, বিজ্ঞান, শিক্ষা ও বিশ্বের সর্বশেষ সংবাদ।",
+  applicationName: "NEWSBLOOM BD",
+  keywords: [
+    "NEWSBLOOM BD",
+    "Bangladesh news",
+    "বাংলাদেশ সংবাদ",
+    "জাতীয় সংবাদ",
+    "আন্তর্জাতিক সংবাদ",
+    "কৃষি ও গ্রামীণ অর্থনীতি",
+  ],
+  alternates: {
+    canonical: "/",
+  },
   icons: {
-  icon: "/newsbloom-bd-favicon.png",
-  shortcut: "/newsbloom-bd-favicon.png",
-  apple: "/newsbloom-bd-favicon.png",
-},
+    icon: "/newsbloom-bd-favicon.png",
+    shortcut: "/newsbloom-bd-favicon.png",
+    apple: "/newsbloom-bd-favicon.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "bn_BD",
+    url: siteUrl,
+    siteName: "NEWSBLOOM BD",
+    title: "NEWSBLOOM BD | See Beyond the Headlines",
+    description:
+      "বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ, তথ্য ও বিশ্লেষণ।",
+  },
+  twitter: {
+    card: "summary",
+    title: "NEWSBLOOM BD | See Beyond the Headlines",
+    description:
+      "বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ, তথ্য ও বিশ্লেষণ।",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function Layout({
