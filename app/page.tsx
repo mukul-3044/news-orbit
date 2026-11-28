@@ -1,8 +1,22 @@
+
 "use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
+
+const cats = [
+  "জাতীয়",
+  "আন্তর্জাতিক",
+  "কৃষি",
+  "মৎস্য",
+  "প্রাণিসম্পদ",
+  "ব্যবসা-বাণিজ্য",
+  "খেলাধুলা",
+  "বিনোদন",
+  "আবহাওয়া",
+  "বিজ্ঞান ও প্রযুক্তি"
+];
 
 type Story = {
   id: string;
@@ -21,58 +35,36 @@ type Story = {
   created_at: string;
 };
 
-const navigation = [
-  { label: "জাতীয়", slug: "national" },
-  { label: "রাজনীতি", slug: "politics" },
-  { label: "আন্তর্জাতিক", slug: "international" },
-  { label: "কৃষি ও গ্রামীণ অর্থনীতি", slug: "agriculture-rural-economy" },
-  { label: "ব্যবসা-বাণিজ্য", slug: "business" },
-  { label: "খেলাধুলা", slug: "sports" },
-  { label: "বিনোদন", slug: "entertainment" },
-  { label: "আবহাওয়া", slug: "weather" },
-  { label: "বিজ্ঞান ও প্রযুক্তি", slug: "science" },
-  { label: "সম্পাদকীয়", slug: "editorial" },
-  { label: "চাকরি ও ক্যারিয়ার", slug: "jobs" },
-  { label: "শিক্ষা", slug: "education" },
-];
-
 const categoryNames: Record<string, string> = {
   national: "জাতীয়",
-  politics: "রাজনীতি",
-  world: "আন্তর্জাতিক",
   international: "আন্তর্জাতিক",
-  agriculture: "কৃষি ও গ্রামীণ অর্থনীতি",
-  fisheries: "কৃষি ও গ্রামীণ অর্থনীতি",
-  livestock: "কৃষি ও গ্রামীণ অর্থনীতি",
+  agriculture: "কৃষি",
+  fisheries: "মৎস্য",
+  livestock: "প্রাণিসম্পদ",
   business: "ব্যবসা-বাণিজ্য",
   sports: "খেলাধুলা",
   entertainment: "বিনোদন",
   weather: "আবহাওয়া",
   science: "বিজ্ঞান ও প্রযুক্তি",
-  technology: "বিজ্ঞান ও প্রযুক্তি",
-  editorial: "সম্পাদকীয়",
-  jobs: "চাকরি ও ক্যারিয়ার",
-  education: "শিক্ষা",
+  technology: "বিজ্ঞান ও প্রযুক্তি"
 };
 
 function categoryLabel(category: string) {
-  return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
+  return (
+    categoryNames[category?.toLowerCase()] ||
+    category ||
+    "অন্যান্য"
+  );
 }
 
 function formatDate(date: string | null) {
   if (!date) return "সর্বশেষ";
-  const parsed = new Date(date);
-  if (Number.isNaN(parsed.getTime())) return "সর্বশেষ";
 
   return new Intl.DateTimeFormat("bn-BD", {
     day: "numeric",
     month: "long",
-    year: "numeric",
-  }).format(parsed);
-}
-
-function storyHref(slug: string) {
-  return `/news/${encodeURIComponent(slug)}`;
+    year: "numeric"
+  }).format(new Date(date));
 }
 
 export default function Home() {
@@ -94,19 +86,19 @@ export default function Home() {
         return;
       }
 
-      const { data, error: queryError } = await supabase
+      const { data, error } = await supabase
         .from("stories")
         .select(
           "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,is_breaking,published_at,created_at"
         )
         .eq("status", "published")
         .order("published_at", { ascending: false })
-        .limit(50);
+        .limit(30);
 
       if (!active) return;
 
-      if (queryError) {
-        setError(queryError.message);
+      if (error) {
+        setError(error.message);
         setStories([]);
       } else {
         setError("");
@@ -123,40 +115,53 @@ export default function Home() {
     };
   }, []);
 
+  // Featured news
   const featured = stories[0];
-  const breakingStories = stories.filter((story) => story.is_breaking);
 
-  const ruralEconomyCount = stories.filter((story) =>
-    ["agriculture", "fisheries", "livestock"].includes(
-      story.category?.toLowerCase()
-    )
-  ).length;
+  // All published breaking news
+  const breakingStories = stories.filter(
+    story => story.is_breaking
+  );
 
   return (
     <>
+      {/* TOP BAR */}
+
       <div className="top">
         বাংলাদেশ ও বিশ্বের সংবাদ
         <span>বাংলা | English</span>
       </div>
 
+      {/* HEADER */}
+
       <header>
-        <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD Home">
-          <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
-        </Link>
+        <Link href="/" className="site-logo">
+  <img
+    src="/newsbloom-bd-logo.png"
+    alt="NEWSBLOOM BD"
+  />
+</Link>
+
         <label>বাংলাদেশ সংস্করণ　⌕</label>
       </header>
 
-      <nav aria-label="প্রধান বিভাগ">
+      {/* NAVIGATION */}
+
+      <nav>
         <Link href="/">প্রচ্ছদ</Link>
-        {navigation.map((item) => (
-          <Link
-            key={item.slug}
-            href={`/category/${item.slug}`}
-          >
-            {item.label}
-          </Link>
+
+        {/* SEARCH AND ARCHIVE LINKS */}
+        <Link href="/search">সার্চ</Link>
+        <Link href="/archive">সংবাদ আর্কাইভ</Link>
+
+        {cats.map(category => (
+          <a key={category} href="#news">
+            {category}
+          </a>
         ))}
       </nav>
+
+      {/* BREAKING NEWS TICKER */}
 
       <div className="breaking">
         <b className="breaking-label">BREAKING</b>
@@ -164,21 +169,26 @@ export default function Home() {
         {breakingStories.length > 0 ? (
           <div className="breaking-viewport">
             <div className="breaking-track">
-              {[0, 1].map((copy) => (
+              {[0, 1].map(copy => (
                 <div
                   className="breaking-group"
                   key={copy}
                   aria-hidden={copy === 1}
                 >
-                  {breakingStories.map((story) => (
+                  {breakingStories.map(story => (
                     <Link
                       key={`${copy}-${story.id}`}
-                      href={storyHref(story.slug)}
+                      href={`/news/${encodeURIComponent(
+                        story.slug
+                      )}`}
                       className="breaking-item"
                       tabIndex={copy === 1 ? -1 : undefined}
                     >
                       <span>{story.title_bn}</span>
-                      <small>{formatDate(story.published_at)}</small>
+
+                      <small>
+                        {formatDate(story.published_at)}
+                      </small>
                     </Link>
                   ))}
                 </div>
@@ -192,7 +202,12 @@ export default function Home() {
         )}
       </div>
 
+      {/* MAIN CONTENT */}
+
       <main>
+
+        {/* HERO SECTION */}
+
         <section className="hero">
           <div>
             <small className="eyebrow">
@@ -207,14 +222,18 @@ export default function Home() {
 
             {featured ? (
               <Link
-                href={storyHref(featured.slug)}
+                href={`/news/${encodeURIComponent(
+                  featured.slug
+                )}`}
                 style={{
                   color: "inherit",
                   textDecoration: "none",
-                  display: "block",
+                  display: "block"
                 }}
               >
-                <h1 style={{ cursor: "pointer" }}>{featured.title_bn}</h1>
+                <h1 style={{ cursor: "pointer" }}>
+                  {featured.title_bn}
+                </h1>
               </Link>
             ) : (
               <h1>
@@ -230,7 +249,12 @@ export default function Home() {
             </p>
 
             {featured?.slug ? (
-              <Link className="btn" href={storyHref(featured.slug)}>
+              <Link
+                className="btn"
+                href={`/news/${encodeURIComponent(
+                  featured.slug
+                )}`}
+              >
                 বিস্তারিত সংবাদ পড়ুন ↗
               </Link>
             ) : (
@@ -247,19 +271,22 @@ export default function Home() {
                 ? {
                     backgroundImage: `url("${featured.image_url}")`,
                     backgroundSize: "cover",
-                    backgroundPosition: "center",
+                    backgroundPosition: "center"
                   }
                 : undefined
             }
           >
             {!featured?.image_url && (
-              <div className="orb-brand">
-                <span>NEWSBLOOM</span>
-                <small>BD</small>
+              <div>
+                NEWS
+                <br />
+                BLOOM BD
               </div>
             )}
           </div>
         </section>
+
+        {/* LATEST NEWS SECTION */}
 
         <section id="news">
           <div className="heading">
@@ -267,26 +294,34 @@ export default function Home() {
             <h2>সর্বশেষ সংবাদ</h2>
           </div>
 
-          {loading && <p>সংবাদ লোড হচ্ছে...</p>}
+          {loading && (
+            <p>সংবাদ লোড হচ্ছে...</p>
+          )}
 
           {error && (
-            <p role="alert">সংবাদ লোড করা যায়নি: {error}</p>
+            <p role="alert">
+              সংবাদ লোড করা যায়নি: {error}
+            </p>
           )}
 
           {!loading && !error && stories.length === 0 && (
-            <p>এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।</p>
+            <p>
+              এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।
+            </p>
           )}
 
           <div className="grid">
             {stories.slice(0, 8).map((story, index) => (
               <article key={story.id}>
                 <Link
-                  href={storyHref(story.slug)}
+                  href={`/news/${encodeURIComponent(
+                    story.slug
+                  )}`}
                   style={{
                     display: "block",
                     color: "inherit",
                     textDecoration: "none",
-                    height: "100%",
+                    height: "100%"
                   }}
                 >
                   <div
@@ -296,25 +331,25 @@ export default function Home() {
                         ? {
                             backgroundImage: `url("${story.image_url}")`,
                             backgroundSize: "cover",
-                            backgroundPosition: "center",
+                            backgroundPosition: "center"
                           }
                         : undefined
                     }
                   >
-                    <span>{categoryLabel(story.category)}</span>
-                    {!story.image_url && (
-                      <div className="news-placeholder">
-                        <b>NEWSBLOOM BD</b>
-                        <small>SEE BEYOND THE HEADLINES</small>
-                      </div>
-                    )}
+                    <span>
+                      {categoryLabel(story.category)}
+                    </span>
+
+                    {!story.image_url && "NEWS"}
                   </div>
 
                   <small>
                     {categoryLabel(story.category)}　·　
                     {formatDate(story.published_at)}
                   </small>
+
                   <h3>{story.title_bn}</h3>
+
                   <p>{story.excerpt_bn || ""}</p>
                 </Link>
               </article>
@@ -322,83 +357,104 @@ export default function Home() {
           </div>
         </section>
 
+        {/* SPECIAL COVERAGE */}
+
         <section className="sectors">
           <small>SPECIAL COVERAGE</small>
-          <h2>কৃষি ও গ্রামীণ অর্থনীতি</h2>
+
+          <h2>
+            কৃষি, মৎস্য ও প্রাণিসম্পদ
+          </h2>
+
           <p>
-            কৃষি, মৎস্য, প্রাণিসম্পদ, খাদ্য নিরাপত্তা, প্রযুক্তি ও গ্রামীণ
-            অর্থনীতির সংবাদ।
+            উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।
           </p>
 
-          <Link
-            className="btn"
-            href="/category/agriculture-rural-economy"
-          >
-            সব সংবাদ দেখুন ↗
-          </Link>
-
           <div className="sectorgrid">
-            <b>
-              কৃষি ও গ্রামীণ অর্থনীতি
-              <small>{ruralEconomyCount} টি সংবাদ</small>
-            </b>
+            {[
+              ["কৃষি / AGRICULTURE", "agriculture"],
+              ["মৎস্য / FISHERIES", "fisheries"],
+              ["প্রাণিসম্পদ / LIVESTOCK", "livestock"]
+            ].map(([name, category]) => (
+              <b key={category}>
+                {name} ↗
+
+                <small>
+                  {stories.filter(
+                    story =>
+                      story.category?.toLowerCase() === category
+                  ).length}{" "}
+                  টি সংবাদ
+                </small>
+              </b>
+            ))}
           </div>
         </section>
+
+        {/* NEWSROOM SECTION */}
 
         <section className="lower">
           <div>
             <small>NEWSROOM</small>
-            <h2>সংবাদের বিভাগসমূহ</h2>
 
-            {navigation.map((item) => {
-              const count = stories.filter((story) => {
-                const category = story.category?.toLowerCase();
+            <h2>দেশ ও বিশ্ব</h2>
 
-                if (item.slug === "international") {
-                  return ["world", "international"].includes(category);
-                }
+            {cats.map(category => {
+              const keys = Object.keys(categoryNames).filter(
+                key => categoryNames[key] === category
+              );
 
-                if (item.slug === "science") {
-                  return ["science", "technology"].includes(category);
-                }
-
-                if (item.slug === "agriculture-rural-economy") {
-                  return ["agriculture", "fisheries", "livestock"].includes(
-                    category
-                  );
-                }
-
-                return category === item.slug;
-              }).length;
+              const count = stories.filter(story =>
+                keys.includes(story.category?.toLowerCase())
+              ).length;
 
               return (
-                <Link
-                  className="row"
-                  key={item.slug}
-                  href={`/category/${item.slug}`}
-                  style={{ display: "block", color: "inherit" }}
-                >
-                  {item.label}
-                  <span>{count} টি সংবাদ　↗</span>
-                </Link>
+                <p className="row" key={category}>
+                  {category}
+
+                  <span>
+                    {count} টি সংবাদ　↗
+                  </span>
+                </p>
               );
             })}
           </div>
 
           <aside>
             <small>NEWS DESK</small>
+
             <h2>NEWSBLOOM BD</h2>
-            <p>বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ</p>
-            <small>SEE BEYOND THE HEADLINES</small>
+
+            <p>
+              বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ
+            </p>
+
+
+
+            <small>
+              SEE BEYOND THE HEADLINES
+            </small>
           </aside>
         </section>
+
       </main>
+
+      {/* FOOTER */}
 
       <footer>
         <h2>NEWSBLOOM BD</h2>
-        <b>SEE BEYOND THE HEADLINES</b>
-        <p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p>
-        <small>© NEWSBLOOM BD. All rights reserved.</small>
+
+        <b>
+          SEE BEYOND THE HEADLINES
+        </b>
+
+        <p>
+          আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা
+        </p>
+
+        <small>
+          © NEWSBLOOM BD. All rights reserved.
+        </small>
       </footer>
     </>
   );
