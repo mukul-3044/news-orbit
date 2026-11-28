@@ -1,39 +1,131 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
 export const revalidate = 60;
 
+const SITE_URL = "https://news-orbit-tau.vercel.app";
+const SITE_NAME = "NEWSBLOOM BD";
+
 const categoryNames: Record<string, string> = {
   national: "জাতীয়",
+  politics: "রাজনীতি",
   international: "আন্তর্জাতিক",
-  agriculture: "কৃষি",
-  fisheries: "মৎস্য",
-  livestock: "প্রাণিসম্পদ",
+  world: "আন্তর্জাতিক",
+  agriculture: "কৃষি ও গ্রামীণ অর্থনীতি",
+  fisheries: "কৃষি ও গ্রামীণ অর্থনীতি",
+  livestock: "কৃষি ও গ্রামীণ অর্থনীতি",
+  "agriculture-rural-economy": "কৃষি ও গ্রামীণ অর্থনীতি",
   business: "ব্যবসা-বাণিজ্য",
   sports: "খেলাধুলা",
   entertainment: "বিনোদন",
   weather: "আবহাওয়া",
   science: "বিজ্ঞান ও প্রযুক্তি",
   technology: "বিজ্ঞান ও প্রযুক্তি",
+  editorial: "সম্পাদকীয়",
+  jobs: "চাকরি ও ক্যারিয়ার",
+  education: "শিক্ষা",
 };
 
 function categoryLabel(category: string) {
-  return (
-    categoryNames[category?.toLowerCase()] ||
-    category ||
-    "অন্যান্য"
-  );
+  return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
 }
 
 function formatDate(date: string | null) {
   if (!date) return "তারিখ পাওয়া যায়নি";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "তারিখ পাওয়া যায়নি";
 
-  return new Date(date).toLocaleDateString("bn-BD", {
+  return new Intl.DateTimeFormat("bn-BD", {
     year: "numeric",
     month: "long",
     day: "numeric",
-  });
+  }).format(parsed);
+}
+
+function safeJsonLd(value: unknown) {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+async function getStory(slug: string) {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("stories")
+    .select(
+      "id, slug, title_bn, title_en, excerpt_bn, body_bn, body_en, category, image_url, author_id, published_at, created_at"
+    )
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  let authorName = `${SITE_NAME} ডেস্ক`;
+
+  if (data.author_id) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("id", data.author_id)
+      .maybeSingle();
+
+    if (profile?.full_name) authorName = profile.full_name;
+  }
+
+  return { ...data, authorName };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const story = await getStory(params.slug);
+
+  if (!story) {
+    return {
+      title: "সংবাদ পাওয়া যায়নি",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = story.title_bn || story.title_en || "সর্বশেষ সংবাদ";
+  const description =
+    story.excerpt_bn ||
+    story.title_en ||
+    `${title} — ${SITE_NAME}-এ বিস্তারিত পড়ুন।`;
+  const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(story.slug)}`;
+
+  return {
+    title,
+    description: description.slice(0, 300),
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: "article",
+      locale: "bn_BD",
+      url: canonicalUrl,
+      siteName: SITE_NAME,
+      title,
+      description: description.slice(0, 300),
+      publishedTime: story.published_at || story.created_at,
+      modifiedTime: story.published_at || story.created_at,
+      authors: [story.authorName],
+      images: story.image_url
+        ? [{ url: story.image_url, alt: title }]
+        : undefined,
+    },
+    twitter: {
+      card: story.image_url ? "summary_large_image" : "summary",
+      title,
+      description: description.slice(0, 300),
+      images: story.image_url ? [story.image_url] : undefined,
+    },
+  };
 }
 
 export default async function NewsArticlePage({
@@ -41,55 +133,49 @@ export default async function NewsArticlePage({
 }: {
   params: { slug: string };
 }) {
-  const supabase = getSupabase();
+  const story = await getStory(params.slug);
 
-  if (!supabase) {
-    return (
-      <main className="article-page">
-        Database connection unavailable.
-      </main>
-    );
-  }
+  if (!story) notFound();
 
-  const { data: story, error } = await supabase
-    .from("stories")
-    .select(
-      "id, slug, title_bn, title_en, excerpt_bn, body_bn, body_en, category, image_url, author_id, published_at, created_at"
-    )
-    .eq("slug", params.slug)
-    .eq("status", "published")
-    .maybeSingle();
-
-  if (error || !story) {
-    notFound();
-  }
-
-  // Author information
-
-  let authorName = "NEWS ORBIT ডেস্ক";
-
-  if (story.author_id) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", story.author_id)
-      .maybeSingle();
-
-    if (profile?.full_name) {
-      authorName = profile.full_name;
-    }
-  }
-
-  const date = formatDate(
-    story.published_at || story.created_at
-  );
-
+  const dateValue = story.published_at || story.created_at;
+  const date = formatDate(dateValue);
   const category = categoryLabel(story.category);
+  const canonicalUrl = `${SITE_URL}/news/${encodeURIComponent(story.slug)}`;
+
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    headline: story.title_bn,
+    description: story.excerpt_bn || story.title_en || story.title_bn,
+    image: story.image_url ? [story.image_url] : undefined,
+    datePublished: dateValue,
+    dateModified: dateValue,
+    inLanguage: "bn-BD",
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": canonicalUrl,
+    },
+    author: {
+      "@type": "Person",
+      name: story.authorName,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/newsbloom-bd-favicon.png`,
+      },
+    },
+  };
 
   return (
     <main className="article-page">
-
-      {/* Back to Homepage */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(articleSchema) }}
+      />
 
       <Link
         href="/"
@@ -102,86 +188,52 @@ export default async function NewsArticlePage({
         ← প্রচ্ছদে ফিরে যান
       </Link>
 
-      {/* Article Header */}
-
       <div className="article-header">
-
         <div className="article-brand">
-          NEWS ORBIT · {category}
+          NEWSBLOOM BD · {category}
         </div>
 
-        <span className="article-category">
-          {category}
-        </span>
+        <span className="article-category">{category}</span>
 
         <h1>{story.title_bn}</h1>
 
         {story.title_en && (
-          <p className="article-title-en">
-            {story.title_en}
-          </p>
+          <p className="article-title-en">{story.title_en}</p>
         )}
 
         <div className="article-meta">
           <span>প্রকাশিত: {date}</span>
-          <span>প্রতিবেদক: {authorName}</span>
+          <span>প্রতিবেদক: {story.authorName}</span>
         </div>
-
       </div>
-
-      {/* Featured Image */}
 
       {story.image_url ? (
         <figure className="article-image">
-          <img
-            src={story.image_url}
-            alt={story.title_bn}
-          />
-          <figcaption>
-            ছবি: NEWS ORBIT
-          </figcaption>
+          <img src={story.image_url} alt={story.title_bn} />
+          <figcaption>ছবি: NEWSBLOOM BD</figcaption>
         </figure>
       ) : (
-        <div className="article-image-placeholder">
-          NEWS ORBIT
-        </div>
+        <div className="article-image-placeholder">NEWSBLOOM BD</div>
       )}
-
-      {/* News Summary */}
 
       {story.excerpt_bn && (
-        <div className="article-excerpt">
-          {story.excerpt_bn}
-        </div>
+        <div className="article-excerpt">{story.excerpt_bn}</div>
       )}
 
-      {/* Full Bengali Article */}
-
       <div className="article-body">
-        {story.body_bn ||
-          "এই সংবাদের বিস্তারিত তথ্য এখনো প্রকাশ করা হয়নি।"}
+        {story.body_bn || "এই সংবাদের বিস্তারিত তথ্য এখনো প্রকাশ করা হয়নি।"}
       </div>
-
-      {/* English Article */}
 
       {story.body_en && (
         <section className="article-english">
-
           <h2>English Version</h2>
-
           <p>{story.body_en}</p>
-
         </section>
       )}
 
-      {/* Article Footer */}
-
       <div className="article-footer">
-        <Link href="/">
-          NEWS ORBIT · SEE BEYOND THE HEADLINES.
-        </Link>
+        <Link href="/">NEWSBLOOM BD · SEE BEYOND THE HEADLINES</Link>
       </div>
-
     </main>
   );
 }
