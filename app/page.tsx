@@ -138,7 +138,7 @@ export default function Home() {
           <i>N</i>
 
           <div>
-            NEWS <b>ORBIT</b>
+            NEWSBLOOM BD</b>
             <small>SEE BEYOND THE HEADLINES.</small>
           </div>
         </div>
@@ -211,7 +211,7 @@ export default function Home() {
           <div>
 
             <small className="eyebrow">
-              আজকের প্রধান সংবাদ · NEWS ORBIT
+              আজকের প্রধান সংবাদ · NEWSBLOOM BD
             </small>
 
             <em>
@@ -279,9 +279,7 @@ export default function Home() {
           >
             {!featured?.image_url && (
               <div>
-                NEWS
-                <br />
-                ORBIT
+               NEWSBLOOM BD
               </div>
             )}
           </div>
@@ -438,7 +436,7 @@ export default function Home() {
 
             <small>NEWS DESK</small>
 
-            <h2>NEWS ORBIT</h2>
+            <h2>NEWSBLOOM BD</h2>
 
             <p>
               বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ
@@ -459,7 +457,7 @@ export default function Home() {
 
       <footer>
 
-        <h2>NEWS ORBIT</h2>
+        <h2>NEWSBLOOM BD</h2>
 
         <b>
           SEE BEYOND THE HEADLINES.
@@ -470,7 +468,7 @@ export default function Home() {
         </p>
 
         <small>
-          © NEWS ORBIT. All rights reserved.
+          © NEWSBLOOM BD. All rights reserved.
         </small>
 
       </footer>
