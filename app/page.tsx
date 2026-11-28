@@ -1,12 +1,20 @@
 
 "use client";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 
 const cats = [
-  "জাতীয়", "আন্তর্জাতিক", "কৃষি", "মৎস্য", "প্রাণিসম্পদ",
-  "ব্যবসা-বাণিজ্য", "খেলাধুলা", "বিনোদন", "আবহাওয়া",
+  "জাতীয়",
+  "আন্তর্জাতিক",
+  "কৃষি",
+  "মৎস্য",
+  "প্রাণিসম্পদ",
+  "ব্যবসা-বাণিজ্য",
+  "খেলাধুলা",
+  "বিনোদন",
+  "আবহাওয়া",
   "বিজ্ঞান ও প্রযুক্তি"
 ];
 
@@ -47,6 +55,7 @@ function categoryLabel(category: string) {
 
 function formatDate(date: string | null) {
   if (!date) return "সর্বশেষ";
+
   return new Intl.DateTimeFormat("bn-BD", {
     day: "numeric",
     month: "long",
@@ -104,7 +113,6 @@ export default function Home() {
 
   const featured = stories[0];
   const breaking = stories.find(s => s.is_breaking);
-  const breakingStories = stories.filter(s => s.is_breaking);
 
   return (
     <>
@@ -121,18 +129,23 @@ export default function Home() {
             <small>SEE BEYOND THE HEADLINES.</small>
           </div>
         </div>
+
         <label>বাংলাদেশ সংস্করণ　⌕</label>
       </header>
 
       <nav>
         <a href="/">প্রচ্ছদ</a>
+
         {cats.map(x => (
-          <a key={x} href="#news">{x}</a>
+          <a key={x} href="#news">
+            {x}
+          </a>
         ))}
       </nav>
 
       <div className="breaking">
         <b>BREAKING</b>
+
         {breaking ? (
           <>
            　{breaking.title_bn}
@@ -144,6 +157,8 @@ export default function Home() {
       </div>
 
       <main>
+        {/* HERO SECTION */}
+
         <section className="hero">
           <div>
             <small className="eyebrow">
@@ -151,7 +166,9 @@ export default function Home() {
             </small>
 
             <em>
-              {featured ? categoryLabel(featured.category) : "বিশেষ প্রতিবেদন"}
+              {featured
+                ? categoryLabel(featured.category)
+                : "বিশেষ প্রতিবেদন"}
             </em>
 
             <h1>
@@ -166,9 +183,18 @@ export default function Home() {
                 "বাংলাদেশ ও বিশ্বের জাতীয়, আন্তর্জাতিক, কৃষি, মৎস্য, প্রাণিসম্পদ, ব্যবসা ও অন্যান্য খাতের সংবাদ।"}
             </p>
 
-            <a className="btn" href="#news">
-              সর্বশেষ সংবাদ পড়ুন ↗
-            </a>
+            {featured?.slug ? (
+              <Link
+                className="btn"
+                href={`/news/${encodeURIComponent(featured.slug)}`}
+              >
+                বিস্তারিত সংবাদ পড়ুন ↗
+              </Link>
+            ) : (
+              <a className="btn" href="#news">
+                সর্বশেষ সংবাদ পড়ুন ↗
+              </a>
+            )}
           </div>
 
           <div
@@ -184,10 +210,16 @@ export default function Home() {
             }
           >
             {!featured?.image_url && (
-              <div>NEWS<br />ORBIT</div>
+              <div>
+                NEWS
+                <br />
+                ORBIT
+              </div>
             )}
           </div>
         </section>
+
+        {/* LATEST NEWS SECTION */}
 
         <section id="news">
           <div className="heading">
@@ -207,74 +239,55 @@ export default function Home() {
             <p>এখনো কোনো প্রকাশিত সংবাদ পাওয়া যায়নি।</p>
           )}
 
-         <div className="grid">
-  {stories.slice(0, 8).map((s, i) => (
-    <article key={s.id}>
-      <Link
-        href={`/news/${encodeURIComponent(s.slug)}`}
-        style={{
-          display: "block",
-          color: "inherit",
-          textDecoration: "none"
-        }}
-      >
-        <div
-          className={`art art${i % 4}`}
-          style={
-            s.image_url
-              ? {
-                  backgroundImage: `url("${s.image_url}")`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center"
-                }
-              : undefined
-          }
-        >
-          <span>{categoryLabel(s.category)}</span>
-          {!s.image_url && "NEWS"}
-        </div>
-
-        <small>
-          {categoryLabel(s.category)} · {formatDate(s.published_at)}
-        </small>
-
-        <h3>{s.title_bn}</h3>
-        <p>{s.excerpt_bn || ""}</p>
-      </Link>
-    </article>
-  ))}
-</div>
+          <div className="grid">
+            {stories.slice(0, 8).map((s, i) => (
               <article key={s.id}>
-                <div
-                  className={`art art${i % 4}`}
-                  style={
-                    s.image_url
-                      ? {
-                          backgroundImage: `url("${s.image_url}")`,
-                          backgroundSize: "cover",
-                          backgroundPosition: "center"
-                        }
-                      : undefined
-                  }
+                <Link
+                  href={`/news/${encodeURIComponent(s.slug)}`}
+                  style={{
+                    display: "block",
+                    color: "inherit",
+                    textDecoration: "none",
+                    height: "100%"
+                  }}
                 >
-                  <span>{categoryLabel(s.category)}</span>
-                  {!s.image_url && "NEWS"}
-                </div>
+                  <div
+                    className={`art art${i % 4}`}
+                    style={
+                      s.image_url
+                        ? {
+                            backgroundImage: `url("${s.image_url}")`,
+                            backgroundSize: "cover",
+                            backgroundPosition: "center"
+                          }
+                        : undefined
+                    }
+                  >
+                    <span>{categoryLabel(s.category)}</span>
+                    {!s.image_url && "NEWS"}
+                  </div>
 
-                <small>
-                  {categoryLabel(s.category)}　·　{formatDate(s.published_at)}
-                </small>
+                  <small>
+                    {categoryLabel(s.category)}　·　
+                    {formatDate(s.published_at)}
+                  </small>
 
-                <h3>{s.title_bn}</h3>
-                <p>{s.excerpt_bn || ""}</p>
+                  <h3>{s.title_bn}</h3>
+
+                  <p>{s.excerpt_bn || ""}</p>
+                </Link>
               </article>
             ))}
           </div>
         </section>
 
+        {/* SPECIAL COVERAGE */}
+
         <section className="sectors">
           <small>SPECIAL COVERAGE</small>
+
           <h2>কৃষি, মৎস্য ও প্রাণিসম্পদ</h2>
+
           <p>
             উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।
           </p>
@@ -287,20 +300,27 @@ export default function Home() {
             ].map(([name, category]) => (
               <b key={category}>
                 {name} ↗
+
                 <small>
-                  {stories.filter(s => s.category === category).length} টি সংবাদ
+                  {stories.filter(
+                    s => s.category?.toLowerCase() === category
+                  ).length}{" "}
+                  টি সংবাদ
                 </small>
               </b>
             ))}
           </div>
         </section>
 
+        {/* NEWSROOM SECTION */}
+
         <section className="lower">
           <div>
             <small>NEWSROOM</small>
+
             <h2>দেশ ও বিশ্ব</h2>
 
-            {cats.map((category, index) => {
+            {cats.map(category => {
               const keys = Object.keys(categoryNames).filter(
                 key => categoryNames[key] === category
               );
@@ -320,18 +340,29 @@ export default function Home() {
 
           <aside>
             <small>NEWS DESK</small>
+
             <h2>NEWS ORBIT</h2>
+
             <p>বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ</p>
+
             <strong>NEWS</strong>
+
             <small>SEE BEYOND THE HEADLINES.</small>
           </aside>
         </section>
       </main>
 
+      {/* FOOTER */}
+
       <footer>
         <h2>NEWS ORBIT</h2>
+
         <b>SEE BEYOND THE HEADLINES.</b>
-        <p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p>
+
+        <p>
+          আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা
+        </p>
+
         <small>© NEWS ORBIT. All rights reserved.</small>
       </footer>
     </>
