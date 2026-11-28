@@ -19,7 +19,11 @@ const categoryNames: Record<string, string> = {
 };
 
 function categoryLabel(category: string) {
-  return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
+  return (
+    categoryNames[category?.toLowerCase()] ||
+    category ||
+    "অন্যান্য"
+  );
 }
 
 function formatDate(date: string | null) {
@@ -41,7 +45,7 @@ export default async function NewsArticlePage({
 
   if (!supabase) {
     return (
-      <main style={{ padding: 40 }}>
+      <main className="article-page">
         Database connection unavailable.
       </main>
     );
@@ -60,7 +64,8 @@ export default async function NewsArticlePage({
     notFound();
   }
 
-  // Get author information
+  // Author information
+
   let authorName = "NEWS ORBIT ডেস্ক";
 
   if (story.author_id) {
@@ -82,15 +87,9 @@ export default async function NewsArticlePage({
   const category = categoryLabel(story.category);
 
   return (
-    <main
-      style={{
-        maxWidth: 1000,
-        margin: "0 auto",
-        padding: "35px 24px 70px",
-        color: "#193329",
-      }}
-    >
-      {/* Back to homepage */}
+    <main className="article-page">
+
+      {/* Back to Homepage */}
 
       <Link
         href="/"
@@ -105,183 +104,84 @@ export default async function NewsArticlePage({
 
       {/* Article Header */}
 
-      <header style={{ marginTop: 45 }}>
-        <div
-          style={{
-            color: "#176044",
-            fontSize: 15,
-            fontWeight: 700,
-            marginBottom: 18,
-          }}
-        >
+      <div className="article-header">
+
+        <div className="article-brand">
           NEWS ORBIT · {category}
         </div>
 
-        <span
-          style={{
-            display: "inline-block",
-            background: "#e9f2eb",
-            color: "#176044",
-            padding: "7px 15px",
-            fontSize: 14,
-            marginBottom: 15,
-          }}
-        >
+        <span className="article-category">
           {category}
         </span>
 
-        <h1
-          style={{
-            fontSize: "clamp(30px, 5vw, 48px)",
-            lineHeight: 1.45,
-            fontWeight: 800,
-            margin: "10px 0 20px",
-            letterSpacing: "-0.5px",
-          }}
-        >
-          {story.title_bn}
-        </h1>
+        <h1>{story.title_bn}</h1>
 
         {story.title_en && (
-          <p
-            style={{
-              color: "#718078",
-              fontSize: 17,
-              marginBottom: 18,
-            }}
-          >
+          <p className="article-title-en">
             {story.title_en}
           </p>
         )}
 
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "12px 25px",
-            color: "#718078",
-            fontSize: 14,
-            paddingBottom: 22,
-            borderBottom: "1px solid #dce6df",
-          }}
-        >
+        <div className="article-meta">
           <span>প্রকাশিত: {date}</span>
           <span>প্রতিবেদক: {authorName}</span>
         </div>
-      </header>
+
+      </div>
 
       {/* Featured Image */}
 
-      {story.image_url && (
-        <figure style={{ margin: "30px 0 35px" }}>
+      {story.image_url ? (
+        <figure className="article-image">
           <img
             src={story.image_url}
             alt={story.title_bn}
-            style={{
-              width: "100%",
-              maxHeight: 560,
-              objectFit: "cover",
-              display: "block",
-              borderRadius: 4,
-            }}
           />
-
-          <figcaption
-            style={{
-              color: "#718078",
-              fontSize: 13,
-              marginTop: 10,
-            }}
-          >
+          <figcaption>
             ছবি: NEWS ORBIT
           </figcaption>
         </figure>
+      ) : (
+        <div className="article-image-placeholder">
+          NEWS ORBIT
+        </div>
       )}
 
-      {/* Article Excerpt */}
+      {/* News Summary */}
 
       {story.excerpt_bn && (
-        <div
-          style={{
-            fontSize: 21,
-            fontWeight: 600,
-            lineHeight: 1.9,
-            color: "#34483e",
-            borderLeft: "4px solid #176044",
-            padding: "10px 20px",
-            margin: "25px 0 35px",
-            background: "#f5f8f5",
-          }}
-        >
+        <div className="article-excerpt">
           {story.excerpt_bn}
         </div>
       )}
 
-      {/* Full News Body */}
+      {/* Full Bengali Article */}
 
-      <article
-        style={{
-          fontSize: 19,
-          lineHeight: 2.1,
-          color: "#293b32",
-          whiteSpace: "pre-wrap",
-          overflowWrap: "anywhere",
-          marginTop: 25,
-        }}
-      >
+      <div className="article-body">
         {story.body_bn ||
           "এই সংবাদের বিস্তারিত তথ্য এখনো প্রকাশ করা হয়নি।"}
-      </article>
+      </div>
 
-      {/* English Version */}
+      {/* English Article */}
 
       {story.body_en && (
-        <section
-          style={{
-            marginTop: 45,
-            paddingTop: 25,
-            borderTop: "1px solid #dce6df",
-          }}
-        >
-          <h2 style={{ fontSize: 22, marginBottom: 15 }}>
-            English Version
-          </h2>
+        <section className="article-english">
 
-          <p
-            style={{
-              fontSize: 17,
-              lineHeight: 1.9,
-              whiteSpace: "pre-wrap",
-              color: "#34483e",
-            }}
-          >
-            {story.body_en}
-          </p>
+          <h2>English Version</h2>
+
+          <p>{story.body_en}</p>
+
         </section>
       )}
 
-      {/* Footer */}
+      {/* Article Footer */}
 
-      <hr
-        style={{
-          margin: "50px 0 25px",
-          border: 0,
-          borderTop: "1px solid #dce6df",
-        }}
-      />
-
-      <footer>
-        <Link
-          href="/"
-          style={{
-            color: "#176044",
-            fontWeight: 600,
-            textDecoration: "none",
-          }}
-        >
+      <div className="article-footer">
+        <Link href="/">
           NEWS ORBIT · SEE BEYOND THE HEADLINES.
         </Link>
-      </footer>
+      </div>
+
     </main>
   );
 }
