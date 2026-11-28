@@ -171,12 +171,26 @@ export default function Home() {
                 : "বিশেষ প্রতিবেদন"}
             </em>
 
-            <h1>
-              {loading
-                ? "সংবাদ লোড হচ্ছে..."
-                : featured?.title_bn ||
-                  "দেশ-বিদেশের খবর, তথ্য ও বিশ্লেষণ—এক জায়গায়"}
-            </h1>
+            {featured ? (
+  <Link
+    href={`/news/${encodeURIComponent(featured.slug)}`}
+    style={{
+      color: "inherit",
+      textDecoration: "none",
+      display: "block"
+    }}
+  >
+    <h1 style={{ cursor: "pointer" }}>
+      {featured.title_bn}
+    </h1>
+  </Link>
+) : (
+  <h1>
+    {loading
+      ? "সংবাদ লোড হচ্ছে..."
+      : "দেশ-বিদেশের খবর, তথ্য ও বিশ্লেষণ—এক জায়গায়"}
+  </h1>
+)}
 
             <p>
               {featured?.excerpt_bn ||
