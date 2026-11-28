@@ -1174,3 +1174,24 @@ footer small {
     animation: none;
   }
 }
+  background: #333;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .cmsStory {
+    align-items: flex-start;
+  }
+
+  .cmsStoryActions {
+    width: 100%;
+  }
+
+  .cmsStoryActions button {
+    flex: 1;
+  }
+
+  .cmsEditorActions button {
+    width: 100%;
+  }
+}
