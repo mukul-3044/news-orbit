@@ -32,7 +32,8 @@ type Profile = {
 
 const cats = [
   ["জাতীয়", "national"],
-  ["আন্তর্জাতিক", "world"],
+  ["রাজনীতি", "politics"],
+  ["আন্তর্জাতিক", "international"],
   ["কৃষি", "agriculture"],
   ["মৎস্য", "fisheries"],
   ["প্রাণিসম্পদ", "livestock"],
@@ -40,12 +41,16 @@ const cats = [
   ["খেলাধুলা", "sports"],
   ["বিনোদন", "entertainment"],
   ["আবহাওয়া", "weather"],
-  ["বিজ্ঞান ও প্রযুক্তি", "technology"],
+  ["বিজ্ঞান ও প্রযুক্তি", "science"],
+  ["সম্পাদকীয়", "editorial"],
+  ["চাকরি ও ক্যারিয়ার", "jobs"],
+  ["শিক্ষা", "education"],
 ];
 
 const categoryNames: Record<string, string> = {
   national: "জাতীয়",
-  world: "আন্তর্জাতিক",
+  politics: "রাজনীতি",
+  world: "আন্তর্জাতিক", // পুরোনো সংবাদগুলোর compatibility
   international: "আন্তর্জাতিক",
   agriculture: "কৃষি",
   fisheries: "মৎস্য",
@@ -54,7 +59,11 @@ const categoryNames: Record<string, string> = {
   sports: "খেলাধুলা",
   entertainment: "বিনোদন",
   weather: "আবহাওয়া",
-  technology: "বিজ্ঞান ও প্রযুক্তি",
+  technology: "বিজ্ঞান ও প্রযুক্তি", // পুরোনো সংবাদগুলোর compatibility
+  science: "বিজ্ঞান ও প্রযুক্তি",
+  editorial: "সম্পাদকীয়",
+  jobs: "চাকরি ও ক্যারিয়ার",
+  education: "শিক্ষা",
 };
 
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
@@ -686,11 +695,28 @@ export default function AdminPage() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
-                {cats.map((c) => (
-                  <option value={c[1]} key={c[1]}>
-                    {c[0]}
-                  </option>
-                ))}
+                {cats
+                  .filter(
+                    (c) =>
+                      !["agriculture", "fisheries", "livestock"].includes(c[1])
+                  )
+                  .map((c) => (
+                    <option value={c[1]} key={c[1]}>
+                      {c[0]}
+                    </option>
+                  ))}
+
+                <optgroup label="কৃষি ও গ্রামীণ অর্থনীতি">
+                  {cats
+                    .filter((c) =>
+                      ["agriculture", "fisheries", "livestock"].includes(c[1])
+                    )
+                    .map((c) => (
+                      <option value={c[1]} key={c[1]}>
+                        {c[0]}
+                      </option>
+                    ))}
+                </optgroup>
               </select>
             </label>
 
