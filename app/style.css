@@ -1349,3 +1349,279 @@ footer small {
     width: 235px;
   }
 }
+
+/* ==================================
+   NEWSBLOOM BD - NEWS ARCHIVE
+================================== */
+
+.archive-search-link {
+  color: #155c3d;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.archive-page {
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  padding: 48px 22px 72px;
+  min-height: 60vh;
+}
+
+.archive-heading {
+  margin-bottom: 28px;
+}
+
+.archive-heading > small {
+  color: #218052;
+  font: 700 10px Manrope, sans-serif;
+  letter-spacing: 1.5px;
+}
+
+.archive-heading h1 {
+  margin: 8px 0;
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.archive-heading p {
+  color: #718077;
+  line-height: 1.8;
+}
+
+.archive-filter {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  padding: 20px;
+  border: 1px solid #e1e9e2;
+  background: #f3f7f3;
+  border-radius: 6px;
+}
+
+.archive-filter label {
+  display: grid;
+  gap: 7px;
+  color: #294536;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.archive-filter input,
+.archive-filter select {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #d5e0d7;
+  border-radius: 4px;
+  background: white;
+  color: #1b2d23;
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.archive-filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.archive-filter-actions button,
+.archive-empty button {
+  border: 0;
+  border-radius: 4px;
+  padding: 11px 17px;
+  background: #155c3d;
+  color: white;
+  font: 600 14px inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.archive-filter-actions .archive-reset {
+  background: #e2ebe4;
+  color: #155c3d;
+}
+
+.archive-results-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 35px 0 18px;
+}
+
+.archive-results-top h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.archive-results-top span {
+  color: #718077;
+  font-size: 14px;
+}
+
+.archive-list {
+  display: grid;
+  gap: 16px;
+}
+
+.archive-item {
+  border: 1px solid #e2e9e3;
+  background: #fff;
+  overflow: hidden;
+}
+
+.archive-item-link {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 20px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.archive-item-link > img,
+.archive-item-placeholder {
+  width: 100%;
+  height: 165px;
+  object-fit: cover;
+}
+
+.archive-item-placeholder {
+  display: grid;
+  place-items: center;
+  background: #e9f1e9;
+  color: #155c3d;
+  font: 800 17px Manrope, sans-serif;
+}
+
+.archive-item-content {
+  padding: 16px 18px 16px 0;
+}
+
+.archive-item-content > small {
+  color: #218052;
+  font-size: 12px;
+}
+
+.archive-item-content h3 {
+  margin: 8px 0;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+.archive-item-content p {
+  margin: 5px 0;
+  color: #718077;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.archive-item-content b {
+  display: inline-block;
+  margin-top: 7px;
+  color: #155c3d;
+  font-size: 13px;
+}
+
+.archive-state {
+  margin: 25px 0;
+  padding: 30px;
+  border: 1px solid #e1e9e2;
+  background: #f7faf7;
+  text-align: center;
+}
+
+.archive-empty h2 {
+  margin-top: 0;
+}
+
+.archive-empty p {
+  color: #718077;
+  line-height: 1.8;
+}
+
+.archive-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.archive-pagination button {
+  border: 0;
+  border-radius: 4px;
+  padding: 10px 16px;
+  background: #155c3d;
+  color: white;
+  font: 600 14px inherit;
+  cursor: pointer;
+}
+
+.archive-pagination button:disabled {
+  background: #dfe7e1;
+  color: #87958b;
+  cursor: not-allowed;
+}
+
+.archive-pagination span {
+  color: #718077;
+  font-size: 14px;
+}
+
+@media (max-width: 850px) {
+  .archive-filter {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .archive-filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .archive-page {
+    padding: 32px 16px 52px;
+  }
+
+  .archive-filter {
+    grid-template-columns: 1fr;
+    padding: 15px;
+  }
+
+  .archive-filter-actions {
+    grid-column: auto;
+  }
+
+  .archive-filter-actions button {
+    flex: 1;
+  }
+
+  .archive-item-link {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .archive-item-link > img,
+  .archive-item-placeholder {
+    height: 190px;
+  }
+
+  .archive-item-content {
+    padding: 14px;
+  }
+
+  .archive-results-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .archive-pagination {
+    gap: 9px;
+  }
+
+  .archive-pagination button {
+    padding: 9px 11px;
+    font-size: 12px;
+  }
+}
