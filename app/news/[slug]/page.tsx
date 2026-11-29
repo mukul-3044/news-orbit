@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const SITE_URL = "https://www.newsbloombd.com";
 const SITE_NAME = "NEWSBLOOM BD";
