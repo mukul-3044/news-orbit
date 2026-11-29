@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import "./style.css";
 
-const siteUrl = "https://news-orbit-tau.vercel.app";
+const siteUrl = "https://www.newsbloombd.com";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+
   title: {
     default: "NEWSBLOOM BD | See Beyond the Headlines",
     template: "%s | NEWSBLOOM BD",
   },
+
   description:
     "NEWSBLOOM BD — বাংলাদেশের জাতীয়, আন্তর্জাতিক, রাজনীতি, কৃষি ও গ্রামীণ অর্থনীতি, ব্যবসা, খেলাধুলা, বিজ্ঞান, শিক্ষা ও বিশ্বের সর্বশেষ সংবাদ।",
+
   applicationName: "NEWSBLOOM BD",
+
   keywords: [
     "NEWSBLOOM BD",
     "Bangladesh news",
@@ -19,15 +23,19 @@ export const metadata: Metadata = {
     "জাতীয় সংবাদ",
     "আন্তর্জাতিক সংবাদ",
     "কৃষি ও গ্রামীণ অর্থনীতি",
+    "বাংলাদেশের সর্বশেষ সংবাদ",
   ],
+
   alternates: {
     canonical: "/",
   },
+
   icons: {
     icon: "/newsbloom-bd-favicon.png",
     shortcut: "/newsbloom-bd-favicon.png",
     apple: "/newsbloom-bd-favicon.png",
   },
+
   openGraph: {
     type: "website",
     locale: "bn_BD",
@@ -37,15 +45,18 @@ export const metadata: Metadata = {
     description:
       "বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ, তথ্য ও বিশ্লেষণ।",
   },
+
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "NEWSBLOOM BD | See Beyond the Headlines",
     description:
       "বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ, তথ্য ও বিশ্লেষণ।",
   },
+
   robots: {
     index: true,
     follow: true,
+
     googleBot: {
       index: true,
       follow: true,
