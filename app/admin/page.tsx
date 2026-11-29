@@ -23,6 +23,17 @@ type Story = {
   is_breaking: boolean;
   published_at: string | null;
   created_at: string;
+  byline_author_id: string | null;
+};
+
+type Author = {
+  id: string;
+  display_name: string;
+  slug: string;
+  author_type: "reporter" | "contributor" | "desk";
+  bio: string | null;
+  avatar_url: string | null;
+  is_active: boolean;
 };
 
 type Profile = {
@@ -75,7 +86,13 @@ const ALLOWED_TYPES = [
 ];
 
 const SELECT_FIELDS =
-  "id,title_bn,title_en,excerpt_bn,body_bn,category,image_url,status,slug,is_breaking,published_at,created_at";
+  "id,title_bn,title_en,excerpt_bn,body_bn,category,image_url,status,slug,is_breaking,published_at,created_at,byline_author_id";
+
+const AUTHOR_TYPES = [
+  ["reporter", "প্রতিবেদক"],
+  ["contributor", "বিশেষ প্রতিবেদক / সংবাদদাতা"],
+  ["desk", "ডেস্ক"],
+] as const;
 
 function categoryLabel(category: string) {
   return categoryNames[category?.toLowerCase()] || category || "অন্যান্য";
@@ -101,8 +118,16 @@ export default function AdminPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const [stories, setStories] = useState<Story[]>([]);
+  const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Author / byline fields
+  const [bylineAuthorId, setBylineAuthorId] = useState("");
+  const [authorName, setAuthorName] = useState("");
+  const [authorType, setAuthorType] = useState<Author["author_type"]>("reporter");
+  const [authorBio, setAuthorBio] = useState("");
+  const [editingAuthorId, setEditingAuthorId] = useState<string | null>(null);
 
   // News editor fields
   const [title, setTitle] = useState("");
@@ -141,6 +166,27 @@ export default function AdminPage() {
 
     setProfile(p as Profile);
 
+    const { data: authorData, error: authorError } = await supabase
+      .from("authors")
+      .select("id,display_name,slug,author_type,bio,avatar_url,is_active")
+      .order("display_name", { ascending: true });
+
+    if (authorError) {
+      setMessage("Author load error: " + authorError.message);
+      setAuthors([]);
+    } else {
+      const activeAuthors = (authorData || []) as Author[];
+      setAuthors(activeAuthors);
+
+      const deskAuthor = activeAuthors.find(
+        (author) => author.slug === "newsbloom-bd-desk"
+      );
+
+      if (!bylineAuthorId && deskAuthor) {
+        setBylineAuthorId(deskAuthor.id);
+      }
+    }
+
     const { data, error } = await supabase
       .from("stories")
       .select(SELECT_FIELDS)
@@ -177,6 +223,7 @@ export default function AdminPage() {
     } else {
       setProfile(null);
       setStories([]);
+      setAuthors([]);
     }
   }, [user]);
 
@@ -232,6 +279,10 @@ export default function AdminPage() {
     setBody("");
     setCategory("national");
     setBreaking(false);
+    const deskAuthor = authors.find(
+      (author) => author.slug === "newsbloom-bd-desk" && author.is_active
+    );
+    setBylineAuthorId(deskAuthor?.id || "");
     setImageFile(null);
     setImagePreview("");
     setExistingImageUrl(null);
@@ -281,6 +332,97 @@ export default function AdminPage() {
       url: publicData.publicUrl,
       path: data.path,
     };
+  }
+
+  // Create or update a publication byline (separate from login profiles)
+  async function saveAuthor(e: FormEvent) {
+    e.preventDefault();
+
+    if (!supabase || !canManage) return;
+
+    const cleanName = authorName.trim();
+    if (!cleanName) {
+      setMessage("প্রতিবেদক / Author-এর নাম লিখুন।");
+      return;
+    }
+
+    setBusy(true);
+    setMessage("");
+
+    const slug = editingAuthorId
+      ? authors.find((author) => author.id === editingAuthorId)?.slug ||
+        `author-${Date.now()}`
+      : `author-${Date.now()}`;
+
+    const payload = {
+      display_name: cleanName,
+      slug,
+      author_type: authorType,
+      bio: authorBio.trim() || null,
+      is_active: true,
+    };
+
+    const query = editingAuthorId
+      ? supabase.from("authors").update(payload).eq("id", editingAuthorId)
+      : supabase.from("authors").insert({
+          ...payload,
+          created_by: user.id,
+        });
+
+    const { error } = await query;
+
+    setBusy(false);
+
+    if (error) {
+      setMessage("Author সংরক্ষণ হয়নি: " + error.message);
+      return;
+    }
+
+    setAuthorName("");
+    setAuthorBio("");
+    setAuthorType("reporter");
+    setEditingAuthorId(null);
+    setMessage(
+      editingAuthorId
+        ? "Author-এর তথ্য Update হয়েছে।"
+        : "নতুন Author যুক্ত হয়েছে।"
+    );
+    await load();
+  }
+
+  function editAuthor(author: Author) {
+    if (!canManage) return;
+    setEditingAuthorId(author.id);
+    setAuthorName(author.display_name);
+    setAuthorType(author.author_type);
+    setAuthorBio(author.bio || "");
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+
+  async function toggleAuthorActive(author: Author) {
+    if (!supabase || !canManage) return;
+
+    setBusy(true);
+    setMessage("");
+
+    const { error } = await supabase
+      .from("authors")
+      .update({ is_active: !author.is_active })
+      .eq("id", author.id);
+
+    setBusy(false);
+
+    if (error) {
+      setMessage("Author status পরিবর্তন হয়নি: " + error.message);
+      return;
+    }
+
+    setMessage(
+      author.is_active
+        ? "Author-কে নিষ্ক্রিয় করা হয়েছে।"
+        : "Author আবার সক্রিয় করা হয়েছে।"
+    );
+    await load();
   }
 
   // Login
@@ -347,6 +489,7 @@ export default function AdminPage() {
             category,
             is_breaking: breaking,
             image_url: uploaded?.url || existingImageUrl,
+            byline_author_id: bylineAuthorId || null,
           })
           .eq("id", editingId);
 
@@ -436,6 +579,7 @@ export default function AdminPage() {
     setBody(story.body_bn || "");
     setCategory(story.category);
     setBreaking(story.is_breaking);
+    setBylineAuthorId(story.byline_author_id || "");
     setImageFile(null);
     setExistingImageUrl(story.image_url);
     setImagePreview(story.image_url || "");
@@ -721,6 +865,30 @@ export default function AdminPage() {
             </label>
 
             <label>
+              প্রতিবেদক / Byline
+              <select
+                value={bylineAuthorId}
+                onChange={(e) => setBylineAuthorId(e.target.value)}
+                required
+              >
+                <option value="">Author নির্বাচন করুন</option>
+                {authors
+                  .filter((author) => author.is_active)
+                  .map((author) => (
+                    <option value={author.id} key={author.id}>
+                      {author.display_name}
+                    </option>
+                  ))}
+              </select>
+              {canManage && (
+                <small>
+                  নতুন Reporter বা Desk যুক্ত করতে নিচের Author Management
+                  অংশ ব্যবহার করুন।
+                </small>
+              )}
+            </label>
+
+            <label>
               সংক্ষিপ্ত বিবরণ
               <textarea
                 required
@@ -872,7 +1040,9 @@ export default function AdminPage() {
             )}
 
             <div className="cmsPreviewMeta">
-              প্রকাশিত: {formatDate(null)}
+              প্রকাশিত: {formatDate(null)} · প্রতিবেদক:{" "}
+              {authors.find((author) => author.id === bylineAuthorId)?.display_name ||
+                "নির্বাচিত নয়"}
             </div>
 
             {imagePreview ? (
@@ -909,6 +1079,123 @@ export default function AdminPage() {
         </aside>
       </div>
 
+      {/* AUTHOR MANAGEMENT */}
+
+      {canManage && (
+        <section className="cmsPanel" style={{ marginTop: 28 }}>
+          <div className="cmsManagementHeader">
+            <div>
+              <h2>Author Management</h2>
+              <p>সংবাদে প্রদর্শিত প্রতিবেদক, সংবাদদাতা ও ডেস্কের নাম পরিচালনা করুন।</p>
+            </div>
+          </div>
+
+          <form className="cmsForm" onSubmit={saveAuthor}>
+            <label>
+              Author / প্রতিবেদকের নাম
+              <input
+                required
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="যেমন: মোঃ রহিম / NEWSBLOOM BD ডেস্ক"
+              />
+            </label>
+
+            <label>
+              Author Type
+              <select
+                value={authorType}
+                onChange={(e) =>
+                  setAuthorType(e.target.value as Author["author_type"])
+                }
+              >
+                {AUTHOR_TYPES.map(([value, label]) => (
+                  <option value={value} key={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label>
+              সংক্ষিপ্ত পরিচিতি (ঐচ্ছিক)
+              <textarea
+                rows={2}
+                value={authorBio}
+                onChange={(e) => setAuthorBio(e.target.value)}
+                placeholder="প্রতিবেদকের সংক্ষিপ্ত পরিচিতি"
+              />
+            </label>
+
+            <div className="cmsEditorActions">
+              <button disabled={busy}>
+                {busy
+                  ? "সংরক্ষণ হচ্ছে..."
+                  : editingAuthorId
+                  ? "Author Update করুন"
+                  : "নতুন Author যুক্ত করুন"}
+              </button>
+
+              {editingAuthorId && (
+                <button
+                  type="button"
+                  className="secondaryBtn"
+                  disabled={busy}
+                  onClick={() => {
+                    setEditingAuthorId(null);
+                    setAuthorName("");
+                    setAuthorBio("");
+                    setAuthorType("reporter");
+                  }}
+                >
+                  বাতিল
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="cmsStories" style={{ marginTop: 20 }}>
+            {authors.map((author) => (
+              <div className="cmsStory" key={author.id}>
+                <div className="cmsStoryInfo">
+                  <b>{author.display_name}</b>
+                  <small>
+                    {AUTHOR_TYPES.find(([value]) => value === author.author_type)?.[1] ||
+                      author.author_type}
+                    {" · "}
+                    {author.is_active ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                  </small>
+                  {author.bio && <small>{author.bio}</small>}
+                </div>
+
+                <div className="cmsStoryActions">
+                  <button
+                    type="button"
+                    className="cmsEditBtn"
+                    disabled={busy}
+                    onClick={() => editAuthor(author)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      author.is_active
+                        ? "cmsBreakingOffBtn"
+                        : "cmsBreakingOnBtn"
+                    }
+                    disabled={busy}
+                    onClick={() => toggleAuthorActive(author)}
+                  >
+                    {author.is_active ? "Deactivate" : "Activate"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* NEWS MANAGEMENT */}
 
       <section className="cmsPanel">
@@ -935,6 +1222,8 @@ export default function AdminPage() {
 
                   <small>
                     {categoryLabel(story.category)} ·{" "}
+                    {authors.find((author) => author.id === story.byline_author_id)?.display_name ||
+                      "Author নির্ধারিত নয়"} ·{" "}
                     {story.status} ·{" "}
                     {formatDate(story.created_at)}
                   </small>
