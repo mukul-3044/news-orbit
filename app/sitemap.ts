@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
 import { getSupabase } from "@/lib/supabase";
 
-const SITE_URL = "https://news-orbit-tau.vercel.app";
+// Official NEWSBLOOM BD domain
+const SITE_URL = "https://www.newsbloombd.com";
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+
+  // Static pages
   const staticRoutes = [
     "",
-    "/search",
     "/archive",
   ].map((route) => ({
     url: `${SITE_URL}${route}`,
@@ -16,21 +20,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const supabase = getSupabase();
+
   if (!supabase) return staticRoutes;
 
-  const { data } = await supabase
+  // Fetch only published news
+  const { data, error } = await supabase
     .from("stories")
     .select("slug, published_at, created_at")
     .eq("status", "published")
     .order("published_at", { ascending: false });
 
-  const articleRoutes = (data || []).map((story) => ({
-    url: `${SITE_URL}/news/${encodeURIComponent(story.slug)}`,
-    lastModified: new Date(story.published_at || story.created_at),
-    changeFrequency: "weekly" as const,
-    priority: 0.8,
-  }));
+  if (error) {
+    console.error("Sitemap generation error:", error);
+    return staticRoutes;
+  }
+
+  // Generate article URLs
+  const articleRoutes = (data || [])
+    .filter((story) => story.slug)
+    .map((story) => ({
+      url: `${SITE_URL}/news/${encodeURIComponent(story.slug)}`,
+      lastModified: new Date(
+        story.published_at || story.created_at || new Date()
+      ),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    }));
 
   return [...staticRoutes, ...articleRoutes];
 }
-
