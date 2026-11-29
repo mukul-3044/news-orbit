@@ -13,7 +13,7 @@ import { getSupabase } from "@/lib/supabase-browser";
 type Story = {
   id: string;
   title_bn: string;
-  title_en: string | null;
+  title_en: string;
   excerpt_bn: string | null;
   body_bn: string | null;
   category: string;
@@ -458,8 +458,8 @@ export default function AdminPage() {
       return;
     }
 
-    if (!title.trim() || !excerpt.trim() || !body.trim()) {
-      setMessage("শিরোনাম, সংক্ষিপ্ত বিবরণ ও বিস্তারিত সংবাদ পূরণ করুন।");
+    if (!title.trim() || !body.trim()) {
+      setMessage("বাংলা শিরোনাম ও বিস্তারিত সংবাদ পূরণ করুন।");
       return;
     }
 
@@ -483,8 +483,10 @@ export default function AdminPage() {
           .from("stories")
           .update({
             title_bn: title.trim(),
-            title_en: titleEn.trim() || null,
-            excerpt_bn: excerpt.trim(),
+            // These database columns are NOT NULL, so send empty strings
+            // when the optional fields are left blank.
+            title_en: titleEn.trim() || "",
+            excerpt_bn: excerpt.trim() || "",
             body_bn: body.trim(),
             category,
             is_breaking: breaking,
@@ -520,8 +522,9 @@ export default function AdminPage() {
           .insert({
             slug,
             title_bn: title.trim(),
-            title_en: titleEn.trim() || null,
-            excerpt_bn: excerpt.trim(),
+            // Optional fields use empty strings instead of NULL.
+            title_en: titleEn.trim() || "",
+            excerpt_bn: excerpt.trim() || "",
             body_bn: body.trim(),
             category,
             status,
@@ -825,7 +828,7 @@ export default function AdminPage() {
             </label>
 
             <label>
-              English headline
+              English headline (ঐচ্ছিক)
               <input
                 value={titleEn}
                 onChange={(e) => setTitleEn(e.target.value)}
@@ -889,9 +892,8 @@ export default function AdminPage() {
             </label>
 
             <label>
-              সংক্ষিপ্ত বিবরণ
+              সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)
               <textarea
-                required
                 rows={3}
                 value={excerpt}
                 onChange={(e) => setExcerpt(e.target.value)}
