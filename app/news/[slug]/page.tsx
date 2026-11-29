@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase";
 
 export const revalidate = 60;
 
-const SITE_URL = "https://news-orbit-tau.vercel.app";
+const SITE_URL = "https://www.newsbloombd.com";
 const SITE_NAME = "NEWSBLOOM BD";
 
 const categoryNames: Record<string, string> = {
