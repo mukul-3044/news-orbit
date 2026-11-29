@@ -178,13 +178,6 @@ export default function AdminPage() {
       const activeAuthors = (authorData || []) as Author[];
       setAuthors(activeAuthors);
 
-      const deskAuthor = activeAuthors.find(
-        (author) => author.slug === "newsbloom-bd-desk"
-      );
-
-      if (!bylineAuthorId && deskAuthor) {
-        setBylineAuthorId(deskAuthor.id);
-      }
     }
 
     const { data, error } = await supabase
@@ -279,10 +272,8 @@ export default function AdminPage() {
     setBody("");
     setCategory("national");
     setBreaking(false);
-    const deskAuthor = authors.find(
-      (author) => author.slug === "newsbloom-bd-desk" && author.is_active
-    );
-    setBylineAuthorId(deskAuthor?.id || "");
+    // Do not silently select the Desk. Require an explicit byline choice.
+    setBylineAuthorId("");
     setImageFile(null);
     setImagePreview("");
     setExistingImageUrl(null);
@@ -463,6 +454,16 @@ export default function AdminPage() {
       return;
     }
 
+    // Validate the selected publication author before either INSERT or UPDATE.
+    const selectedAuthor = authors.find(
+      (author) => author.id === bylineAuthorId && author.is_active
+    );
+
+    if (!selectedAuthor) {
+      setMessage("অনুগ্রহ করে একজন সক্রিয় Author নির্বাচন করুন।");
+      return;
+    }
+
     setBusy(true);
     setMessage("");
 
@@ -491,7 +492,7 @@ export default function AdminPage() {
             category,
             is_breaking: breaking,
             image_url: uploaded?.url || existingImageUrl,
-            byline_author_id: bylineAuthorId || null,
+            byline_author_id: selectedAuthor.id,
           })
           .eq("id", editingId);
 
@@ -531,6 +532,7 @@ export default function AdminPage() {
             is_breaking: breaking,
             image_url: uploaded?.url || null,
             author_id: user.id,
+            byline_author_id: selectedAuthor.id,
             published_at:
               status === "published"
                 ? new Date().toISOString()
