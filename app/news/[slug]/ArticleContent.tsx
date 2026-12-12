@@ -1,0 +1,306 @@
+"use client";
+
+import Link from "next/link";
+import ShareButtons from "./ShareButtons";
+import { useLanguage } from "../../LanguageProvider";
+
+type Story = {
+  slug: string;
+  title_bn: string;
+  title_en: string | null;
+  excerpt_bn: string | null;
+  excerpt_en: string | null;
+  body_bn: string | null;
+  body_en: string | null;
+  category: string;
+  image_url: string | null;
+  published_at: string | null;
+  created_at: string | null;
+  authorName: string;
+  authorType: string;
+  authorBio: string | null;
+  authorSlug: string | null;
+};
+
+type RelatedStory = {
+  id: string | number;
+  slug: string;
+  title_bn: string;
+  title_en: string | null;
+  image_url: string | null;
+  category: string;
+  published_at: string | null;
+  created_at: string | null;
+};
+
+const categories: Record<string, [string, string]> = {
+  national: ["জাতীয়", "National"],
+  politics: ["রাজনীতি", "Politics"],
+  international: ["আন্তর্জাতিক", "World"],
+  world: ["আন্তর্জাতিক", "World"],
+  agriculture: ["কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy"],
+  fisheries: ["কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy"],
+  livestock: ["কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy"],
+  "agriculture-rural-economy": ["কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy"],
+  business: ["ব্যবসা-বাণিজ্য", "Business"],
+  sports: ["খেলাধুলা", "Sports"],
+  entertainment: ["বিনোদন", "Entertainment"],
+  weather: ["আবহাওয়া", "Weather"],
+  science: ["বিজ্ঞান ও প্রযুক্তি", "Science & Technology"],
+  technology: ["বিজ্ঞান ও প্রযুক্তি", "Science & Technology"],
+  editorial: ["সম্পাদকীয়", "Editorial"],
+  jobs: ["চাকরি ও ক্যারিয়ার", "Careers"],
+  education: ["শিক্ষা", "Education"],
+};
+
+export default function ArticleContent({
+  story,
+  relatedStories,
+  canonicalUrl,
+}: {
+  story: Story;
+  relatedStories: RelatedStory[];
+  canonicalUrl: string;
+}) {
+  const { lang, setLang, t } = useLanguage();
+
+  const title = lang === "en"
+    ? story.title_en?.trim() || story.title_bn
+    : story.title_bn || story.title_en || "NEWSBLOOM BD";
+
+  const excerpt = lang === "en"
+    ? story.excerpt_en?.trim() || story.excerpt_bn
+    : story.excerpt_bn;
+
+  const body = lang === "en"
+    ? story.body_en?.trim() || story.body_bn
+    : story.body_bn;
+
+  const missingTranslation =
+    lang === "en" &&
+    (
+      !story.title_en?.trim() ||
+      (story.excerpt_bn?.trim() && !story.excerpt_en?.trim()) ||
+      (story.body_bn?.trim() && !story.body_en?.trim())
+    );
+
+  function categoryLabel(category: string) {
+    const labels = categories[category?.toLowerCase()];
+    return labels
+      ? labels[lang === "en" ? 1 : 0]
+      : category || t("অন্যান্য", "Other");
+  }
+
+  function formatDate(value: string | null) {
+    if (!value || Number.isNaN(new Date(value).getTime())) {
+      return t("তারিখ পাওয়া যায়নি", "Date unavailable");
+    }
+
+    return new Intl.DateTimeFormat(
+      lang === "bn" ? "bn-BD" : "en-GB",
+      {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "long",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Dhaka",
+      }
+    ).format(new Date(value));
+  }
+
+  const readingTime = Math.max(
+    1,
+    Math.ceil(
+      (body || "").trim().split(/\s+/).filter(Boolean).length / 200
+    )
+  ).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB");
+
+  const category = categoryLabel(story.category);
+
+  return (
+    <main className="article-page">
+
+      <Link href="/" style={{ color: "#176044", textDecoration: "none" }}>
+        {t("← প্রচ্ছদে ফিরে যান", "← Back to Home")}
+      </Link>
+
+      <div className="article-new-masthead">
+        <Link href="/" aria-label="NEWSBLOOM BD">
+          <img
+            src="/newsbloom-bd-logo.png"
+            alt="NEWSBLOOM BD"
+          />
+        </Link>
+
+        <div className="nb-article-actions">
+          <div className="nb-article-language">
+            <button
+              type="button"
+              aria-pressed={lang === "bn"}
+              onClick={() => setLang("bn")}
+            >
+              বাংলা
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={lang === "en"}
+              onClick={() => setLang("en")}
+            >
+              English
+            </button>
+          </div>
+
+          <Link href="/search">
+            {t("সার্চ", "Search")}
+          </Link>
+        </div>
+      </div>
+
+      <div className="article-header">
+
+        <div className="article-brand">
+          NEWSBLOOM BD · {category}
+        </div>
+
+        <span className="article-category">
+          {category}
+        </span>
+
+        <h1>{title}</h1>
+
+        <div className="article-meta">
+
+          <span>
+            {t("প্রকাশিত:", "Published:")}{" "}
+            {formatDate(story.published_at || story.created_at)}
+          </span>
+
+          <span>
+            ◷ {readingTime} {t("মিনিটে পড়ুন", "min read")}
+          </span>
+
+          <span>
+            {story.authorType === "desk"
+              ? t("প্রকাশনায়: ", "Published by: ")
+              : t("প্রতিবেদক: ", "Reporter: ")}
+
+            <strong>
+              {story.authorSlug ? (
+                <Link
+                  href={`/author/${encodeURIComponent(story.authorSlug)}`}
+                  className="nb-article-author-link"
+                >
+                  {story.authorName}
+                </Link>
+              ) : story.authorName}
+            </strong>
+          </span>
+
+        </div>
+      </div>
+
+      <ShareButtons url={canonicalUrl} title={title} />
+
+      {missingTranslation && (
+        <div className="nb-translation-notice">
+          English translation is not yet available for all parts
+          of this article. Original Bangla content is shown where needed.
+        </div>
+      )}
+
+      {story.image_url ? (
+        <figure className="article-image">
+          <img src={story.image_url} alt={title} />
+          <figcaption>
+            {t("ছবি", "Photo")}: NEWSBLOOM BD
+          </figcaption>
+        </figure>
+      ) : (
+        <div className="article-image-placeholder">
+          NEWSBLOOM BD
+        </div>
+      )}
+
+      {excerpt && (
+        <div className="article-excerpt">
+          {excerpt}
+        </div>
+      )}
+
+      <div
+        className="article-body"
+        style={{ whiteSpace: "pre-wrap" }}
+      >
+        {body || t(
+          "এই সংবাদের বিস্তারিত তথ্য এখনো প্রকাশ করা হয়নি।",
+          "The full details of this news article are not yet available."
+        )}
+      </div>
+
+      {story.authorBio && (
+        <div className="article-author-bio">
+          <strong>{story.authorName}</strong>
+          <p>{story.authorBio}</p>
+        </div>
+      )}
+
+      {relatedStories.length > 0 && (
+        <section className="nb-related">
+
+          <h2>{t("সম্পর্কিত সংবাদ", "Related News")}</h2>
+
+          <div className="nb-related-grid">
+            {relatedStories.map(item => {
+              const itemTitle = lang === "en"
+                ? item.title_en?.trim() || item.title_bn
+                : item.title_bn || item.title_en || "";
+
+              return (
+                <Link
+                  key={item.id}
+                  href={`/news/${encodeURIComponent(item.slug)}`}
+                  className="nb-related-card"
+                >
+                  {item.image_url ? (
+                    <img
+                      src={item.image_url}
+                      alt={itemTitle}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="nb-related-placeholder">
+                      NEWSBLOOM BD
+                    </div>
+                  )}
+
+                  <div className="nb-related-content">
+                    <span>{categoryLabel(item.category)}</span>
+
+                    <h3>{itemTitle}</h3>
+
+                    <time dateTime={
+                      item.published_at || item.created_at || undefined
+                    }>
+                      {formatDate(item.published_at || item.created_at)}
+                    </time>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="article-footer">
+        <Link href="/">
+          NEWSBLOOM BD · SEE BEYOND THE HEADLINES
+        </Link>
+      </div>
+
+    </main>
+  );
+}

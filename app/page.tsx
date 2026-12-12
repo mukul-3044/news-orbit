@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useLanguage } from "./LanguageProvider";
 import styles from "./homepage.module.css";
 import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
@@ -87,7 +88,7 @@ function titleOf(story: Story, lang: Language) {
   return lang === "en" && story.title_en?.trim() ? story.title_en : story.title_bn;
 }
 function excerptOf(story: Story, lang: Language) {
-  return lang === "en" ? story.excerpt_en || "" : story.excerpt_bn || "";
+  return lang === "en" ? story.excerpt_en?.trim() || story.excerpt_bn || "" : story.excerpt_bn || "";
 }
 function labelOf(category: string, lang: Language) {
   return lang === "en" ? englishCategories[category?.toLowerCase()] || category || "Other" : categoryLabel(category);
@@ -112,7 +113,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [lang, setLang] = useState<Language>("bn");
+  const { lang, setLang } = useLanguage();
   const [filter, setFilter] = useState("all");
   const [now, setNow] = useState<Date | null>(null);
 

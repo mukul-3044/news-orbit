@@ -1,6 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useLanguage } from "../LanguageProvider";
+import {
+  LocalText,
+  LocalDate,
+  LocalCategory,
+  LanguageSwitch,
+} from "../Bilingual";
 import { FormEvent, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 
@@ -10,6 +17,7 @@ type Story = {
   title_bn: string;
   title_en: string | null;
   excerpt_bn: string | null;
+  excerpt_en: string | null;
   category: string;
   image_url: string | null;
   published_at: string | null;
@@ -76,6 +84,7 @@ function formatDate(value: string | null) {
 }
 
 export default function ArchivePage() {
+  const { lang, t } = useLanguage();
   const [stories, setStories] = useState<Story[]>([]);
   const [category, setCategory] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -112,7 +121,7 @@ export default function ArchivePage() {
       let request = supabase
         .from("stories")
         .select(
-          "id,slug,title_bn,title_en,excerpt_bn,category,image_url,published_at,created_at",
+          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,published_at,created_at",
           { count: "exact" }
         )
         .eq("status", "published");
@@ -186,8 +195,8 @@ export default function ArchivePage() {
   return (
     <>
       <div className="top">
-        বাংলাদেশ ও বিশ্বের সংবাদ
-        <span>বাংলা | English</span>
+        {t("বাংলাদেশ ও বিশ্বের সংবাদ", "Bangladesh & World News")}
+        <LanguageSwitch />
       </div>
 
       <header>
@@ -195,17 +204,17 @@ export default function ArchivePage() {
           <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
         </Link>
         <Link href="/search" className="archive-search-link">
-          সংবাদ খুঁজুন ⌕
+          {t("সংবাদ খুঁজুন ⌕", "Search News ⌕")}
         </Link>
       </header>
 
       <nav aria-label="প্রধান বিভাগ">
-        <Link href="/">প্রচ্ছদ</Link>
-        <Link href="/search">সার্চ</Link>
-        <Link href="/archive" aria-current="page">সংবাদ আর্কাইভ</Link>
+        <Link href="/">{t("প্রচ্ছদ", "Home")}</Link>
+        <Link href="/search">{t("সার্চ", "Search")}</Link>
+        <Link href="/archive" aria-current="page">{t("সংবাদ আর্কাইভ", "News Archive")}</Link>
         {categories.slice(1).map((item) => (
           <Link href={`/category/${item.value}`} key={item.value}>
-            {item.label}
+            {item.value ? <LocalCategory value={item.value} bn={item.label} /> : t("সব বিভাগ", "All Categories")}
           </Link>
         ))}
       </nav>
@@ -213,29 +222,29 @@ export default function ArchivePage() {
       <main className="archive-page">
         <section className="archive-heading">
           <small>NEWSBLOOM BD · NEWS ARCHIVE</small>
-          <h1>সংবাদ আর্কাইভ</h1>
+          <h1>{t("সংবাদ আর্কাইভ", "News Archive")}</h1>
           <p>
-            প্রকাশিত পুরোনো ও নতুন সংবাদ তারিখ এবং বিভাগ অনুযায়ী খুঁজে নিন।
+            {t("প্রকাশিত পুরোনো ও নতুন সংবাদ তারিখ এবং বিভাগ অনুযায়ী খুঁজে নিন।", "Browse published news by date and category.")}
           </p>
         </section>
 
         <form className="archive-filter" onSubmit={applyFilters}>
           <label>
-            <span>বিভাগ</span>
+            <span>{t("বিভাগ", "Category")}</span>
             <select
               value={category}
               onChange={(event) => setCategory(event.target.value)}
             >
               {categories.map((item) => (
                 <option key={item.value || "all"} value={item.value}>
-                  {item.label}
+                  {item.value ? <LocalCategory value={item.value} bn={item.label} /> : t("সব বিভাগ", "All Categories")}
                 </option>
               ))}
             </select>
           </label>
 
           <label>
-            <span>শুরুর তারিখ</span>
+            <span>{t("শুরুর তারিখ", "From Date")}</span>
             <input
               type="date"
               value={fromDate}
@@ -244,7 +253,7 @@ export default function ArchivePage() {
           </label>
 
           <label>
-            <span>শেষ তারিখ</span>
+            <span>{t("শেষ তারিখ", "To Date")}</span>
             <input
               type="date"
               value={toDate}
@@ -253,34 +262,34 @@ export default function ArchivePage() {
           </label>
 
           <div className="archive-filter-actions">
-            <button type="submit">খুঁজুন</button>
+            <button type="submit">{t("খুঁজুন", "Search")}</button>
             <button type="button" className="archive-reset" onClick={resetFilters}>
-              সব দেখুন
+              {t("সব দেখুন", "Show All")}
             </button>
           </div>
         </form>
 
         <div className="archive-results-top">
-          <h2>প্রকাশিত সংবাদ</h2>
+          <h2>{t("প্রকাশিত সংবাদ", "Published News")}</h2>
           <span>
-            মোট {totalCount.toLocaleString("bn-BD")} টি সংবাদ
+            {t("মোট", "Total")} {totalCount.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB")} {t("টি সংবাদ", "articles")}
           </span>
         </div>
 
-        {loading && <p className="archive-state">সংবাদ লোড হচ্ছে...</p>}
+        {loading && <p className="archive-state">{t("সংবাদ লোড হচ্ছে...", "Loading news...")}</p>}
 
         {!loading && error && (
           <p className="archive-state archive-error" role="alert">
-            সংবাদ লোড করা যায়নি: {error}
+            {t("সংবাদ লোড করা যায়নি।", "Unable to load news.")}
           </p>
         )}
 
         {!loading && !error && stories.length === 0 && (
           <div className="archive-state archive-empty">
-            <h2>কোনো সংবাদ পাওয়া যায়নি</h2>
-            <p>অন্য তারিখ বা বিভাগ নির্বাচন করে আবার চেষ্টা করুন।</p>
+            <h2>{t("কোনো সংবাদ পাওয়া যায়নি", "No news found")}</h2>
+            <p>{t("অন্য তারিখ বা বিভাগ নির্বাচন করে আবার চেষ্টা করুন।", "Try another date or category.")}</p>
             <button type="button" onClick={resetFilters}>
-              সব সংবাদ দেখুন
+              {t("সব সংবাদ দেখুন", "Show All News")}
             </button>
           </div>
         )}
@@ -304,13 +313,15 @@ export default function ArchivePage() {
 
                     <div className="archive-item-content">
                       <small>
-                        {categoryLabel(story.category)} ·{" "}
-                        {formatDate(story.published_at)}
+                        <LocalCategory value={story.category} bn={categoryLabel(story.category)} /> ·{" "}
+                        <LocalDate value={story.published_at || story.created_at} />
                       </small>
-                      <h3>{story.title_bn}</h3>
-                      {story.title_en && <p>{story.title_en}</p>}
-                      {story.excerpt_bn && <p>{story.excerpt_bn}</p>}
-                      <b>বিস্তারিত পড়ুন ↗</b>
+                      <h3><LocalText bn={story.title_bn} en={story.title_en} /></h3>
+                      
+                      {(story.excerpt_bn || story.excerpt_en) && (
+          <p><LocalText bn={story.excerpt_bn || ""} en={story.excerpt_en} /></p>
+        )}
+                      <b>{t("বিস্তারিত পড়ুন ↗", "Read More ↗")}</b>
                     </div>
                   </Link>
                 </article>
@@ -323,12 +334,12 @@ export default function ArchivePage() {
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
               >
-                ← আগের পৃষ্ঠা
+                {t("← আগের পৃষ্ঠা", "← Previous")}
               </button>
 
               <span>
-                পৃষ্ঠা {page.toLocaleString("bn-BD")} /{" "}
-                {totalPages.toLocaleString("bn-BD")}
+                {t("পৃষ্ঠা", "Page")} {page.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB")} /{" "}
+                {totalPages.toLocaleString(lang === "bn" ? "bn-BD" : "en-GB")}
               </span>
 
               <button
@@ -338,7 +349,7 @@ export default function ArchivePage() {
                   setPage((current) => Math.min(totalPages, current + 1))
                 }
               >
-                পরের পৃষ্ঠা →
+                {t("পরের পৃষ্ঠা →", "Next →")}
               </button>
             </div>
           </>
@@ -348,7 +359,7 @@ export default function ArchivePage() {
       <footer>
         <h2>NEWSBLOOM BD</h2>
         <b>SEE BEYOND THE HEADLINES</b>
-        <p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p>
+        <p>{t("আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা", "About Us | Contact | Editorial Policy")}</p>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>
     </>

@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  LocalText,
+  LocalDate,
+  LocalNumber,
+  LanguageSwitch,
+} from "../../Bilingual";
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
@@ -107,7 +113,7 @@ export default async function AuthorPage({
   const { data, count, error } = await supabase
     .from("stories")
     .select(
-      "id,slug,title_bn,title_en,image_url,published_at,created_at,excerpt_bn",
+      "id,slug,title_bn,title_en,image_url,published_at,created_at,excerpt_bn,excerpt_en",
       { count: "exact" }
     )
     .eq("byline_author_id", author.id)
@@ -138,12 +144,16 @@ export default async function AuthorPage({
           />
         </Link>
 
-        <Link href="/">প্রচ্ছদ</Link>
+        <Link href="/"><LocalText bn="প্রচ্ছদ" en="Home" /></Link>
+      </div>
+
+      <div className="nb-author-language-row">
+        <LanguageSwitch />
       </div>
 
       <div className="nb-author-breadcrumb">
-        <Link href="/">প্রচ্ছদ</Link>
-        <span> / লেখক / {author.display_name}</span>
+        <Link href="/"><LocalText bn="প্রচ্ছদ" en="Home" /></Link>
+        <span> / <LocalText bn="লেখক" en="Author" /> / {author.display_name}</span>
       </div>
 
       <section className="nb-author-profile">
@@ -163,7 +173,18 @@ export default async function AuthorPage({
 
         <div className="nb-author-info">
           <span className="nb-author-designation">
-            {designation}
+            <LocalText
+              bn={designation}
+              en={
+                author.author_type === "desk"
+                  ? "News Desk"
+                  : author.author_type === "contributor"
+                  ? "Contributor"
+                  : author.author_type === "reporter"
+                  ? "Reporter"
+                  : "Author"
+              }
+            />
           </span>
 
           <h1>{author.display_name}</h1>
@@ -181,24 +202,25 @@ export default async function AuthorPage({
           {!error && (
             <div className="nb-author-count">
               <strong>
-                {total.toLocaleString("bn-BD")}
+                <LocalNumber value={total} />
               </strong>
-              <span>প্রকাশিত সংবাদ</span>
+              <span><LocalText bn="প্রকাশিত সংবাদ" en="Published News" /></span>
             </div>
           )}
         </div>
       </section>
 
       <section className="nb-author-news">
-        <h2>প্রকাশিত সংবাদসমূহ</h2>
+        <h2><LocalText bn="প্রকাশিত সংবাদসমূহ" en="Published Articles" /></h2>
 
         {error ? (
-          <p>সংবাদ লোড করা যাচ্ছে না। আবার চেষ্টা করুন।</p>
+          <p><LocalText bn="সংবাদ লোড করা যাচ্ছে না। আবার চেষ্টা করুন।" en="Unable to load news. Please try again." /></p>
         ) : stories.length === 0 ? (
           <p>
-            {page === 1
-              ? "এখনো কোনো সংবাদ প্রকাশিত হয়নি।"
-              : "এই পৃষ্ঠায় কোনো সংবাদ নেই।"}
+            <LocalText
+              bn={page === 1 ? "এখনো কোনো সংবাদ প্রকাশিত হয়নি।" : "এই পৃষ্ঠায় কোনো সংবাদ নেই।"}
+              en={page === 1 ? "No articles published yet." : "No articles on this page."}
+            />
           </p>
         ) : (
           <div className="nb-author-grid">
@@ -221,16 +243,18 @@ export default async function AuthorPage({
                 )}
 
                 <div className="nb-author-card-content">
-                  <h3>{story.title_bn || story.title_en}</h3>
+                  <h3>
+                    <LocalText bn={story.title_bn || story.title_en || ""} en={story.title_en} />
+                  </h3>
 
                   <time>
-                    {formatDate(
-                      story.published_at || story.created_at
-                    )}
+                    <LocalDate value={story.published_at || story.created_at} />
                   </time>
 
-                  {story.excerpt_bn && (
-                    <p>{story.excerpt_bn}</p>
+                  {(story.excerpt_bn || story.excerpt_en) && (
+                    <p>
+                      <LocalText bn={story.excerpt_bn || ""} en={story.excerpt_en} />
+                    </p>
                   )}
                 </div>
               </Link>
@@ -242,18 +266,18 @@ export default async function AuthorPage({
           <nav className="nb-author-pagination">
             {page > 1 && (
               <Link href={`${profileUrl}?page=${page - 1}`}>
-                ← পূর্ববর্তী
+                <LocalText bn="← পূর্ববর্তী" en="← Previous" />
               </Link>
             )}
 
             <span>
-              {page.toLocaleString("bn-BD")} /
-              {totalPages.toLocaleString("bn-BD")}
+              <LocalNumber value={page} /> /
+              <LocalNumber value={totalPages} />
             </span>
 
             {page < totalPages && (
               <Link href={`${profileUrl}?page=${page + 1}`}>
-                পরবর্তী →
+                <LocalText bn="পরবর্তী →" en="Next →" />
               </Link>
             )}
           </nav>

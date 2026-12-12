@@ -1,4 +1,11 @@
 import Link from "next/link";
+import {
+  LocalText,
+  LocalDate,
+  LocalNumber,
+  LocalCategory,
+  LanguageSwitch,
+} from "../../Bilingual";
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
@@ -8,7 +15,9 @@ type Story = {
   id: string;
   slug: string;
   title_bn: string;
+  title_en: string | null;
   excerpt_bn: string | null;
+  excerpt_en: string | null;
   category: string;
   image_url: string | null;
   published_at: string | null;
@@ -94,6 +103,21 @@ const categoryConfig: Record<
   },
 };
 
+const englishDescriptions: Record<string, string> = {
+  national: "National news, government policies, administration and major events in Bangladesh.",
+  politics: "News on Bangladesh politics, political parties, parliament and policymaking.",
+  international: "Major global events, diplomacy and international news.",
+  "agriculture-rural-economy": "News on agriculture, fisheries, livestock, food security, technology and the rural economy.",
+  business: "Business, markets, industry, trade and economic news.",
+  sports: "National and international sports, tournaments and sporting events.",
+  entertainment: "Cinema, music, culture and entertainment news.",
+  weather: "Weather forecasts, natural disasters and climate news.",
+  science: "Science, innovation, research and technology news.",
+  editorial: "Editorials, opinions and analytical articles.",
+  jobs: "Job opportunities, recruitment notices, careers and employment news.",
+  education: "Education, examinations, admissions, institutions and education policies.",
+};
+
 function formatDate(date: string | null) {
   if (!date) return "সর্বশেষ";
   const parsed = new Date(date);
@@ -120,7 +144,7 @@ export default async function CategoryPage({
   if (!supabase) {
     return (
       <main className="category-page">
-        <p>Database connection unavailable.</p>
+        <p><LocalText bn="ডেটাবেজ সংযোগ পাওয়া যাচ্ছে না।" en="Database connection unavailable." /></p>
       </main>
     );
   }
@@ -128,7 +152,7 @@ export default async function CategoryPage({
   const { data, error } = await supabase
     .from("stories")
     .select(
-      "id,slug,title_bn,excerpt_bn,category,image_url,published_at,created_at"
+      "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,published_at,created_at"
     )
     .eq("status", "published")
     .in("category", category.keys)
@@ -138,7 +162,7 @@ export default async function CategoryPage({
   if (error) {
     return (
       <main className="category-page">
-        <p role="alert">সংবাদ লোড করা যায়নি: {error.message}</p>
+        <p role="alert"><LocalText bn="সংবাদ লোড করা যায়নি।" en="Unable to load news. Please try again." /></p>
       </main>
     );
   }
@@ -148,22 +172,27 @@ export default async function CategoryPage({
   return (
     <>
       <div className="top">
-        বাংলাদেশ ও বিশ্বের সংবাদ
-        <span>বাংলা | English</span>
+        <LocalText bn="বাংলাদেশ ও বিশ্বের সংবাদ" en="Bangladesh & World News" />
+        <LanguageSwitch />
       </div>
 
       <header>
         <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD Home">
           <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
         </Link>
-        <label>বাংলাদেশ সংস্করণ　⌕</label>
+        <Link href="/search">
+          <LocalText
+            bn="বাংলাদেশ সংস্করণ　⌕"
+            en="Bangladesh Edition　⌕"
+          />
+        </Link>
       </header>
 
       <nav aria-label="প্রধান বিভাগ">
-        <Link href="/">প্রচ্ছদ</Link>
+        <Link href="/"><LocalText bn="প্রচ্ছদ" en="Home" /></Link>
         {Object.entries(categoryConfig).map(([slug, item]) => (
           <Link href={`/category/${slug}`} key={slug}>
-            {item.title}
+            <LocalCategory value={slug} bn={item.title} />
           </Link>
         ))}
       </nav>
@@ -171,16 +200,25 @@ export default async function CategoryPage({
       <main className="category-page">
         <div className="category-heading">
           <small>{category.english}</small>
-          <h1>{category.title}</h1>
-          <p>{category.description}</p>
-          <span>{stories.length} টি প্রকাশিত সংবাদ</span>
+          <h1><LocalCategory value={params.slug} bn={category.title} /></h1>
+          <p>
+            <LocalText
+              bn={category.description}
+              en={englishDescriptions[params.slug]}
+            />
+          </p>
+          <span>
+            <LocalNumber value={stories.length} />
+            {" "}
+            <LocalText bn="টি সংবাদ দেখানো হচ্ছে" en="articles shown" />
+          </span>
         </div>
 
         {stories.length === 0 ? (
           <div className="category-empty">
-            <h2>এই বিভাগে এখনো কোনো প্রকাশিত সংবাদ নেই</h2>
-            <p>নতুন সংবাদ প্রকাশিত হলে এখানে দেখা যাবে।</p>
-            <Link href="/">প্রচ্ছদে ফিরে যান ↗</Link>
+            <h2><LocalText bn="এই বিভাগে এখনো কোনো প্রকাশিত সংবাদ নেই" en="No published news in this category yet" /></h2>
+            <p><LocalText bn="নতুন সংবাদ প্রকাশিত হলে এখানে দেখা যাবে।" en="New articles will appear here when published." /></p>
+            <Link href="/"><LocalText bn="প্রচ্ছদে ফিরে যান ↗" en="Back to Home ↗" /></Link>
           </div>
         ) : (
           <div className="category-grid">
@@ -200,10 +238,17 @@ export default async function CategoryPage({
                     </div>
                   )}
                   <div className="category-card-content">
-                    <small>{formatDate(story.published_at)}</small>
-                    <h2>{story.title_bn}</h2>
-                    {story.excerpt_bn && <p>{story.excerpt_bn}</p>}
-                    <span>বিস্তারিত পড়ুন ↗</span>
+                    <small><LocalDate value={story.published_at || story.created_at} /></small>
+                    <h2><LocalText bn={story.title_bn} en={story.title_en} /></h2>
+                    {(story.excerpt_bn || story.excerpt_en) && (
+                      <p>
+                        <LocalText
+                          bn={story.excerpt_bn || ""}
+                          en={story.excerpt_en}
+                        />
+                      </p>
+                    )}
+                    <span><LocalText bn="বিস্তারিত পড়ুন ↗" en="Read More ↗" /></span>
                   </div>
                 </Link>
               </article>
@@ -215,7 +260,7 @@ export default async function CategoryPage({
       <footer>
         <h2>NEWSBLOOM BD</h2>
         <b>SEE BEYOND THE HEADLINES</b>
-        <p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p>
+        <p><LocalText bn="আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা" en="About Us | Contact | Editorial Policy" /></p>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>
     </>

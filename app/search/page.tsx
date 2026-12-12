@@ -1,4 +1,12 @@
 import Link from "next/link";
+import {
+  LocalText,
+  LocalDate,
+  LocalNumber,
+  LocalCategory,
+  LanguageSwitch,
+} from "../Bilingual";
+import SearchFields from "./SearchFields";
 import { getSupabase } from "@/lib/supabase";
 
 export const revalidate = 60;
@@ -145,25 +153,25 @@ export default async function SearchPage({
   return (
     <>
       <div className="top">
-        বাংলাদেশ ও বিশ্বের সংবাদ
-        <span>বাংলা | English</span>
+        <LocalText bn="বাংলাদেশ ও বিশ্বের সংবাদ" en="Bangladesh & World News" />
+        <LanguageSwitch />
       </div>
 
       <header>
         <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD Home">
           <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
         </Link>
-        <Link className="search-home-link" href="/">প্রচ্ছদে ফিরুন</Link>
+        <Link className="search-home-link" href="/"><LocalText bn="প্রচ্ছদে ফিরুন" en="Back to Home" /></Link>
       </header>
 
       <nav aria-label="প্রধান বিভাগ">
-        <Link href="/">প্রচ্ছদ</Link>
+        <Link href="/"><LocalText bn="প্রচ্ছদ" en="Home" /></Link>
         {categories.slice(1).map((item) => (
           <Link
             href={`/category/${item.value}`}
             key={item.value}
           >
-            {item.label}
+            <LocalCategory value={item.value} bn={item.label} />
           </Link>
         ))}
       </nav>
@@ -171,51 +179,34 @@ export default async function SearchPage({
       <main className="search-page">
         <div className="search-page-heading">
           <small>NEWSBLOOM BD SEARCH</small>
-          <h1>সংবাদ খুঁজুন</h1>
-          <p>বাংলা বা ইংরেজি শিরোনাম এবং সংক্ষিপ্ত বিবরণ দিয়ে সংবাদ খুঁজুন।</p>
+          <h1><LocalText bn="সংবাদ খুঁজুন" en="Search News" /></h1>
+          <p><LocalText bn="বাংলা বা ইংরেজি শিরোনাম এবং সংক্ষিপ্ত বিবরণ দিয়ে সংবাদ খুঁজুন।" en="Search news using Bangla or English headlines and summaries." /></p>
         </div>
 
-        <form action="/search" method="get" className="search-form">
-          <input
-            type="search"
-            name="q"
-            defaultValue={query}
-            placeholder="যে সংবাদটি খুঁজছেন লিখুন..."
-            aria-label="সংবাদ খুঁজুন"
-            required
-          />
-          <select
-            name="category"
-            defaultValue={selectedCategory}
-            aria-label="বিভাগ নির্বাচন করুন"
-          >
-            {categories.map((item) => (
-              <option key={item.value || "all"} value={item.value}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-          <button type="submit">সার্চ করুন</button>
-        </form>
+        <SearchFields
+          query={query}
+          selectedCategory={selectedCategory}
+          categories={categories}
+        />
 
         {query ? (
           <>
             <div className="search-results-heading">
-              <h2>সার্চের ফলাফল</h2>
+              <h2><LocalText bn="সার্চের ফলাফল" en="Search Results" /></h2>
               <span>
-                “{query}” — {totalCount.toLocaleString("bn-BD")} টি সংবাদ
+                “{query}” — <LocalNumber value={totalCount} /> <LocalText bn="টি সংবাদ" en="articles" />
               </span>
             </div>
 
             {errorMessage ? (
               <p className="search-message" role="alert">
-                সার্চ করা যায়নি: {errorMessage}
+                <LocalText bn="সার্চ করা যায়নি।" en="Search failed. Please try again." />
               </p>
             ) : stories.length === 0 ? (
               <div className="search-empty">
-                <h2>কোনো সংবাদ পাওয়া যায়নি</h2>
-                <p>বানান যাচাই করুন অথবা অন্য শব্দ দিয়ে আবার চেষ্টা করুন।</p>
-                <Link href="/">প্রচ্ছদে ফিরে যান ↗</Link>
+                <h2><LocalText bn="কোনো সংবাদ পাওয়া যায়নি" en="No news found" /></h2>
+                <p><LocalText bn="বানান যাচাই করুন অথবা অন্য শব্দ দিয়ে আবার চেষ্টা করুন।" en="Check your spelling or try another keyword." /></p>
+                <Link href="/"><LocalText bn="প্রচ্ছদে ফিরে যান ↗" en="Back to Home ↗" /></Link>
               </div>
             ) : (
               <>
@@ -236,12 +227,14 @@ export default async function SearchPage({
                         )}
                         <div className="search-result-content">
                           <small>
-                            {categoryLabel(story.category)} · {formatDate(story.published_at)}
+                            <LocalCategory value={story.category} bn={categoryLabel(story.category)} /> · <LocalDate value={story.published_at || story.created_at} />
                           </small>
-                          <h3>{story.title_bn}</h3>
-                          {story.title_en && <p>{story.title_en}</p>}
-                          {story.excerpt_bn && <p>{story.excerpt_bn}</p>}
-                          <b>বিস্তারিত পড়ুন ↗</b>
+                          <h3><LocalText bn={story.title_bn} en={story.title_en} /></h3>
+                          
+                          {(story.excerpt_bn || story.excerpt_en) && (
+          <p><LocalText bn={story.excerpt_bn || ""} en={story.excerpt_en} /></p>
+        )}
+                          <b><LocalText bn="বিস্তারিত পড়ুন ↗" en="Read More ↗" /></b>
                         </div>
                       </Link>
                     </article>
@@ -251,13 +244,13 @@ export default async function SearchPage({
                 {totalPages > 1 && (
                   <div className="search-pagination">
                     {currentPage > 1 && (
-                      <Link href={pageHref(currentPage - 1)}>← আগের পৃষ্ঠা</Link>
+                      <Link href={pageHref(currentPage - 1)}><LocalText bn="← আগের পৃষ্ঠা" en="← Previous" /></Link>
                     )}
                     <span>
-                      পৃষ্ঠা {currentPage.toLocaleString("bn-BD")} / {totalPages.toLocaleString("bn-BD")}
+                      <LocalText bn="পৃষ্ঠা" en="Page" /> <LocalNumber value={currentPage} /> / <LocalNumber value={totalPages} />
                     </span>
                     {currentPage < totalPages && (
-                      <Link href={pageHref(currentPage + 1)}>পরের পৃষ্ঠা →</Link>
+                      <Link href={pageHref(currentPage + 1)}><LocalText bn="পরের পৃষ্ঠা →" en="Next →" /></Link>
                     )}
                   </div>
                 )}
@@ -266,8 +259,8 @@ export default async function SearchPage({
           </>
         ) : (
           <div className="search-empty search-initial">
-            <h2>আপনার প্রয়োজনীয় সংবাদ খুঁজুন</h2>
-            <p>সার্চ বক্সে বাংলা অথবা ইংরেজিতে একটি শব্দ লিখুন। চাইলে বিভাগও নির্বাচন করতে পারেন।</p>
+            <h2><LocalText bn="আপনার প্রয়োজনীয় সংবাদ খুঁজুন" en="Find the news you need" /></h2>
+            <p><LocalText bn="সার্চ বক্সে বাংলা অথবা ইংরেজিতে একটি শব্দ লিখুন। চাইলে বিভাগও নির্বাচন করতে পারেন।" en="Enter a Bangla or English keyword and optionally select a category." /></p>
           </div>
         )}
       </main>
@@ -275,7 +268,7 @@ export default async function SearchPage({
       <footer>
         <h2>NEWSBLOOM BD</h2>
         <b>SEE BEYOND THE HEADLINES</b>
-        <p>আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা</p>
+        <p><LocalText bn="আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা" en="About Us | Contact | Editorial Policy" /></p>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>
     </>

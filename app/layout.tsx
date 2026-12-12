@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./style.css";
+import { LanguageProvider } from "./LanguageProvider";
 
 const siteUrl = "https://www.newsbloombd.com";
 export const viewport: Viewport = {
@@ -77,7 +78,11 @@ export default function Layout({
 }) {
   return (
     <html lang="bn">
-      <body>{children}</body>
+      <body>
+        <LanguageProvider>
+          {children}
+        </LanguageProvider>
+      </body>
     </html>
   );
 }

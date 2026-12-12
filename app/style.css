@@ -2323,3 +2323,203 @@ footer small {
   color: #064537;
   text-decoration: underline;
 }
+
+/* NEWSBLOOM BD — Free Translation */
+
+.cmsForm .nb-auto-translate {
+  width: 100%;
+  padding: 13px 18px;
+  background: #064537;
+  color: #ffffff;
+  border: 0;
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cmsForm .nb-auto-translate:hover {
+  background: #08785a;
+}
+
+.cmsForm .nb-auto-translate:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+/* NEWSBLOOM BD — Translation Manager */
+
+.nb-translation-manager {
+  border-top: 4px solid #064537;
+  margin-bottom: 25px;
+}
+
+.nb-translation-manager h2 {
+  color: #064537;
+  font-size: 24px;
+}
+
+.nb-translation-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.nb-translation-stats > div {
+  background: #f2f7f4;
+  border: 1px solid #dce5df;
+  padding: 18px 8px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.nb-translation-stats strong {
+  display: block;
+  color: #064537;
+  font-size: 30px;
+  margin-bottom: 5px;
+}
+
+.nb-translation-stats span {
+  font-size: 13px;
+  color: #68766e;
+}
+
+.nb-translate-story {
+  background: #064537;
+  color: #fff;
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.nb-translate-story:hover {
+  background: #08785a;
+}
+
+.nb-translate-story:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 767px) {
+  .nb-translation-stats {
+    gap: 6px;
+  }
+
+  .nb-translation-stats strong {
+    font-size: 23px;
+  }
+
+  .nb-translation-stats span {
+    font-size: 11px;
+  }
+}
+
+/* NEWSBLOOM BD — Bilingual Article */
+
+.article-page .nb-article-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.article-page .nb-article-language {
+  display: inline-flex;
+  border: 1px solid #dce5df;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.article-page .nb-article-language button {
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 14px;
+  background: #f2f7f4;
+  color: #064537;
+  border: 0;
+  cursor: pointer;
+}
+
+.article-page .nb-article-language button[aria-pressed="true"] {
+  background: #064537;
+  color: #ffffff;
+}
+
+.article-page .nb-translation-notice {
+  background: #f2f7f4;
+  border-left: 3px solid #08785a;
+  padding: 12px 16px;
+  margin: 15px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 767px) {
+  .article-page .article-new-masthead {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .article-page .nb-article-actions {
+    gap: 8px;
+  }
+
+  .article-page .nb-article-language button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+
+@media print {
+  .article-page .nb-article-actions,
+  .article-page .nb-translation-notice {
+    display: none !important;
+  }
+}
+
+/* NEWSBLOOM BD — Global Language Switch */
+
+.nb-global-language {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #dce5df;
+  border-radius: 5px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.nb-global-language button {
+  background: #f2f7f4;
+  color: #064537;
+  border: 0;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nb-global-language button[aria-pressed="true"] {
+  background: #064537;
+  color: #ffffff;
+}
+
+.nb-author-language-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+@media (max-width: 767px) {
+  .nb-global-language button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}

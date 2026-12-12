@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import ShareButtons from "./ShareButtons";
+import ArticleContent from "./ArticleContent";
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
@@ -69,7 +68,7 @@ async function getStory(slug: string) {
   const { data, error } = await supabase
     .from("stories")
     .select(
-      "id, slug, title_bn, title_en, excerpt_bn, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at"
+      "id, slug, title_bn, title_en, excerpt_bn, excerpt_en, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at"
     )
     .eq("slug", slug)
     .eq("status", "published")
@@ -277,7 +276,7 @@ export default async function NewsArticlePage({
   };
 
   return (
-    <main className="article-page">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -285,148 +284,11 @@ export default async function NewsArticlePage({
         }}
       />
 
-      <Link
-        href="/"
-        style={{
-          color: "#176044",
-          textDecoration: "none",
-          fontSize: 16,
-        }}
-      >
-        ← প্রচ্ছদে ফিরে যান
-      </Link>
-
-      <div className="article-new-masthead">
-        <Link href="/" aria-label="NEWSBLOOM BD">
-          <img
-            src="/newsbloom-bd-logo.png"
-            alt="NEWSBLOOM BD"
-          />
-        </Link>
-        <Link href="/search">সার্চ</Link>
-      </div>
-
-      <div className="article-header">
-        <div className="article-brand">
-          NEWSBLOOM BD · {category}
-        </div>
-
-        <span className="article-category">{category}</span>
-
-        <h1>{story.title_bn}</h1>
-
-        {story.title_en && (
-          <p className="article-title-en">{story.title_en}</p>
-        )}
-
-        <div className="article-meta">
-          <span>প্রকাশিত: {date}</span>
-          <span>◷ {readingTime} মিনিটে পড়ুন</span>
-
-          <span>
-            {story.authorType === "desk"
-              ? "প্রকাশনায়: "
-              : "প্রতিবেদক: "}
-            <strong>
-              {story.authorSlug ? (
-                <Link
-                  href={`/author/${encodeURIComponent(story.authorSlug)}`}
-                  className="nb-article-author-link"
-                >
-                  {story.authorName}
-                </Link>
-              ) : (
-                story.authorName
-              )}
-            </strong>
-          </span>
-        </div>
-      </div>
-
-      <ShareButtons
-        url={canonicalUrl}
-        title={story.title_bn || story.title_en || SITE_NAME}
+      <ArticleContent
+        story={story}
+        relatedStories={relatedStories}
+        canonicalUrl={canonicalUrl}
       />
-
-      {story.image_url ? (
-        <figure className="article-image">
-          <img src={story.image_url} alt={story.title_bn} />
-          <figcaption>ছবি: NEWSBLOOM BD</figcaption>
-        </figure>
-      ) : (
-        <div className="article-image-placeholder">
-          NEWSBLOOM BD
-        </div>
-      )}
-
-      {story.excerpt_bn && (
-        <div className="article-excerpt">
-          {story.excerpt_bn}
-        </div>
-      )}
-
-      <div className="article-body">
-        {story.body_bn ||
-          "এই সংবাদের বিস্তারিত তথ্য এখনো প্রকাশ করা হয়নি।"}
-      </div>
-
-      {story.body_en && (
-        <section className="article-english">
-          <h2>English Version</h2>
-          <p>{story.body_en}</p>
-        </section>
-      )}
-
-      {story.authorBio && (
-        <div className="article-author-bio">
-          <strong>{story.authorName}</strong>
-          <p>{story.authorBio}</p>
-        </div>
-      )}
-
-      {relatedStories.length > 0 && (
-        <section className="nb-related">
-          <h2>সম্পর্কিত সংবাদ</h2>
-
-          <div className="nb-related-grid">
-            {relatedStories.map((item) => (
-              <Link
-                key={item.id}
-                href={`/news/${encodeURIComponent(item.slug)}`}
-                className="nb-related-card"
-              >
-                {item.image_url ? (
-                  <img
-                    src={item.image_url}
-                    alt={item.title_bn || item.title_en || ""}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="nb-related-placeholder">
-                    NEWSBLOOM BD
-                  </div>
-                )}
-
-                <div className="nb-related-content">
-                  <span>{categoryLabel(item.category)}</span>
-
-                  <h3>{item.title_bn || item.title_en}</h3>
-
-                  <time dateTime={item.published_at || item.created_at}>
-                    {formatDate(item.published_at || item.created_at)}
-                  </time>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="article-footer">
-        <Link href="/">
-          NEWSBLOOM BD · SEE BEYOND THE HEADLINES
-        </Link>
-      </div>
-    </main>
+    </>
   );
 }

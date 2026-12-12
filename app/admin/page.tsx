@@ -9,13 +9,16 @@ import {
 } from "react";
 
 import { getSupabase } from "@/lib/supabase-browser";
+import { translateToEnglish } from "@/lib/free-translate";
 
 type Story = {
   id: string;
   title_bn: string;
   title_en: string;
   excerpt_bn: string | null;
+  excerpt_en: string | null;
   body_bn: string | null;
+  body_en: string | null;
   category: string;
   image_url: string | null;
   status: string;
@@ -86,7 +89,7 @@ const ALLOWED_TYPES = [
 ];
 
 const SELECT_FIELDS =
-  "id,title_bn,title_en,excerpt_bn,body_bn,category,image_url,status,slug,is_breaking,published_at,created_at,byline_author_id";
+  "id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,published_at,created_at,byline_author_id";
 
 const AUTHOR_TYPES = [
   ["reporter", "প্রতিবেদক"],
@@ -132,6 +135,8 @@ export default function AdminPage() {
   // News editor fields
   const [title, setTitle] = useState("");
   const [titleEn, setTitleEn] = useState("");
+  const [excerptEn, setExcerptEn] = useState("");
+  const [bodyEn, setBodyEn] = useState("");
   const [excerpt, setExcerpt] = useState("");
   const [body, setBody] = useState("");
   const [category, setCategory] = useState("national");
@@ -268,6 +273,8 @@ export default function AdminPage() {
   function resetEditor() {
     setTitle("");
     setTitleEn("");
+    setExcerptEn("");
+    setBodyEn("");
     setExcerpt("");
     setBody("");
     setCategory("national");
@@ -433,11 +440,71 @@ export default function AdminPage() {
     setMessage(error ? error.message : "লগইন সফল।");
   }
 
+  async function autoTranslateNews() {
+    if (busy || !user) return;
+
+    if (!title.trim()) {
+      setMessage("প্রথমে বাংলা শিরোনাম লিখুন।");
+      return;
+    }
+
+    if (!window.confirm(
+      "শুধু প্রকাশযোগ্য ও অসংবেদনশীল তথ্য অনুবাদ করুন। বাংলা লেখা MyMemory translation service-এ পাঠানো হবে। Continue?"
+    )) return;
+
+    setBusy(true);
+    setMessage("English translation চলছে...");
+
+    try {
+      if (!titleEn.trim()) {
+        const translatedTitle =
+          await translateToEnglish(title);
+
+        setTitleEn(translatedTitle);
+      }
+
+      if (excerpt.trim() && !excerptEn.trim()) {
+        const translatedExcerpt =
+          await translateToEnglish(excerpt);
+
+        setExcerptEn(translatedExcerpt);
+      }
+
+      if (body.trim() && !bodyEn.trim()) {
+        setMessage("Full article translation: 0%");
+
+        const translatedBody =
+          await translateToEnglish(
+            body,
+            (percent) => {
+              setMessage(
+                `Full article translation: ${percent}%`
+              );
+            }
+          );
+
+        setBodyEn(translatedBody);
+      }
+
+      setMessage(
+        "Headline, Excerpt এবং Article Translation সম্পন্ন। প্রকাশের আগে যাচাই করুন।"
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Translation failed."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // Create or update news
   async function createStory(e: FormEvent) {
     e.preventDefault();
 
-    if (!supabase || !user) return;
+    if (!supabase || !user || busy) return;
 
     if (editingId && !canManage) {
       setMessage("সংবাদ Edit করার অনুমতি নেই।");
@@ -487,6 +554,8 @@ export default function AdminPage() {
             // These database columns are NOT NULL, so send empty strings
             // when the optional fields are left blank.
             title_en: titleEn.trim() || "",
+            excerpt_en: excerptEn.trim() || "",
+            body_en: bodyEn.trim() || "",
             excerpt_bn: excerpt.trim() || "",
             body_bn: body.trim(),
             category,
@@ -525,6 +594,8 @@ export default function AdminPage() {
             title_bn: title.trim(),
             // Optional fields use empty strings instead of NULL.
             title_en: titleEn.trim() || "",
+            excerpt_en: excerptEn.trim() || "",
+            body_en: bodyEn.trim() || "",
             excerpt_bn: excerpt.trim() || "",
             body_bn: body.trim(),
             category,
@@ -580,6 +651,8 @@ export default function AdminPage() {
     setEditingId(story.id);
     setTitle(story.title_bn);
     setTitleEn(story.title_en || "");
+    setExcerptEn(story.excerpt_en || "");
+    setBodyEn(story.body_en || "");
     setExcerpt(story.excerpt_bn || "");
     setBody(story.body_bn || "");
     setCategory(story.category);
@@ -829,12 +902,41 @@ export default function AdminPage() {
               />
             </label>
 
+            <button
+              type="button"
+              className="nb-auto-translate"
+              disabled={busy}
+              onClick={autoTranslateNews}
+            >
+              Auto Translate to English (Free)
+            </button>
+
             <label>
               English headline (ঐচ্ছিক)
               <input
                 value={titleEn}
                 onChange={(e) => setTitleEn(e.target.value)}
                 placeholder="Enter English headline"
+              />
+            </label>
+
+            <label>
+              English excerpt (Optional)
+              <textarea
+                value={excerptEn}
+                onChange={(e) => setExcerptEn(e.target.value)}
+                placeholder="Enter English news summary"
+                rows={3}
+              />
+            </label>
+
+            <label>
+              English article (Optional)
+              <textarea
+                value={bodyEn}
+                onChange={(e) => setBodyEn(e.target.value)}
+                placeholder="Enter full English article"
+                rows={10}
               />
             </label>
 
@@ -1197,6 +1299,93 @@ export default function AdminPage() {
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* TRANSLATION MANAGEMENT */}
+
+      {canManage && (
+        <section className="cmsPanel nb-translation-manager">
+
+          <h2>News Translation Manager</h2>
+
+          <p>
+            বাংলা সংবাদ ইংরেজিতে অনুবাদ ও যাচাই করুন।
+          </p>
+
+          <div className="nb-translation-stats">
+
+            <div>
+              <strong>
+                {stories.filter(s => s.status === "published").length}
+              </strong>
+              <span>Published News</span>
+            </div>
+
+            <div>
+              <strong>
+                {stories.filter(s =>
+                  s.status === "published" &&
+                  s.title_en?.trim() &&
+                  (!s.excerpt_bn?.trim() || s.excerpt_en?.trim()) &&
+                  (!s.body_bn?.trim() || s.body_en?.trim())
+                ).length}
+              </strong>
+              <span>Translated</span>
+            </div>
+
+            <div>
+              <strong>
+                {stories.filter(s =>
+                  s.status === "published" &&
+                  (!s.title_en?.trim() ||
+                  (s.excerpt_bn?.trim() && !s.excerpt_en?.trim()) ||
+                  (s.body_bn?.trim() && !s.body_en?.trim()))
+                ).length}
+              </strong>
+              <span>Translation Pending</span>
+            </div>
+
+          </div>
+
+          <div className="cmsStories">
+
+            {stories.filter(s =>
+              s.status === "published" &&
+              (!s.title_en?.trim() ||
+              (s.excerpt_bn?.trim() && !s.excerpt_en?.trim()) ||
+              (s.body_bn?.trim() && !s.body_en?.trim()))
+            ).map(story => (
+
+              <div className="cmsStory" key={story.id}>
+
+                <div className="cmsStoryInfo">
+                  <b>{story.title_bn}</b>
+
+                  <small>
+                    Title: {story.title_en?.trim() ? "Ready" : "Pending"}
+                    {" | "}
+                    Excerpt: {!story.excerpt_bn?.trim() || story.excerpt_en?.trim() ? "Ready" : "Pending"}
+                    {" | "}
+                    Body: {!story.body_bn?.trim() || story.body_en?.trim() ? "Ready" : "Pending"}
+                  </small>
+                </div>
+
+                <button
+                  type="button"
+                  className="nb-translate-story"
+                  disabled={busy}
+                  onClick={() => editStory(story)}
+                >
+                  Translate
+                </button>
+
+              </div>
+
+            ))}
+
+          </div>
+
         </section>
       )}
 

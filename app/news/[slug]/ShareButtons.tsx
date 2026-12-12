@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useLanguage } from "../../LanguageProvider";
 
 export default function ShareButtons({
   url,
@@ -9,6 +10,7 @@ export default function ShareButtons({
   url: string;
   title: string;
 }) {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -34,7 +36,7 @@ export default function ShareButtons({
   return (
     <div className="nb-share">
       <span className="nb-share-label">
-        সংবাদটি শেয়ার করুন
+        {t("সংবাদটি শেয়ার করুন", "Share this news")}
       </span>
 
       <div className="nb-share-buttons">
@@ -57,20 +59,20 @@ export default function ShareButtons({
         </a>
 
         <button type="button" onClick={copyLink}>
-          {copied ? "✓ কপি হয়েছে" : "Copy Link"}
+          {copied ? t("✓ কপি হয়েছে", "✓ Copied") : t("লিংক কপি", "Copy Link")}
         </button>
 
         <button
           type="button"
           onClick={() => window.print()}
         >
-          Print
+          {t("প্রিন্ট", "Print")}
         </button>
       </div>
 
       {failed && (
         <input
-          aria-label="সংবাদের লিংক"
+          aria-label={t("সংবাদের লিংক", "Article link")}
           value={url}
           readOnly
           onFocus={(e) => e.target.select()}
