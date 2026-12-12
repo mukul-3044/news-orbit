@@ -266,3 +266,71 @@
     height: 40px;
   }
 }
+
+/* Automatic Date and Live Clock */
+.home .dateClock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.home .dateClock span {
+  white-space: nowrap;
+}
+
+.home .dateClock span + span {
+  border-left: 1px solid rgba(255,255,255,.3);
+  padding-left: 16px;
+}
+
+@media (max-width: 767px) {
+  .home .topInner {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 7px 0;
+    gap: 5px;
+  }
+
+  .home .dateClock {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    font-size: 11px;
+    gap: 4px 10px;
+  }
+
+  .home .dateClock span:first-child {
+    flex-basis: 100%;
+  }
+
+  .home .dateClock span + span {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+/* Compact Top Bar and Live Clock */
+.home .dateClock span:last-child::before {
+  content: "◷";
+  margin-right: 5px;
+  font-size: 14px;
+}
+
+@media (max-width: 767px) {
+  .home .topInner > a {
+    display: none;
+  }
+
+  .home .topInner {
+    padding: 5px 0;
+    min-height: 0;
+  }
+
+  .home .dateClock {
+    gap: 3px 10px;
+    line-height: 1.5;
+  }
+}

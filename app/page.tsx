@@ -114,8 +114,47 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [lang, setLang] = useState<Language>("bn");
   const [filter, setFilter] = useState("all");
-  const [today, setToday] = useState("");
-  useEffect(() => { setToday(formatDate(new Date().toISOString(), lang)); }, [lang]);
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const update = () => setNow(new Date());
+    update();
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const bnNumber = (n: number) =>
+    n.toLocaleString("bn-BD", { useGrouping: false });
+
+  const banglaDate = (date: Date) => {
+    const bd = new Date(date.getTime() + 21600000);
+    const y = bd.getUTCFullYear();
+    const day = Date.UTC(y, bd.getUTCMonth(), bd.getUTCDate());
+    const startYear = day >= Date.UTC(y, 3, 14) ? y : y - 1;
+    let days = Math.floor((day - Date.UTC(startYear, 3, 14)) / 86400000);
+    const nextYear = startYear + 1;
+    const leap = nextYear % 4 === 0 && (nextYear % 100 !== 0 || nextYear % 400 === 0);
+    const lengths = [31,31,31,31,31,31,30,30,30,30,leap ? 30 : 29,30];
+    const months = ["বৈশাখ","জ্যৈষ্ঠ","আষাঢ়","শ্রাবণ","ভাদ্র","আশ্বিন","কার্তিক","অগ্রহায়ণ","পৌষ","মাঘ","ফাল্গুন","চৈত্র"];
+    let month = 0;
+    while (month < 11 && days >= lengths[month]) {
+      days -= lengths[month];
+      month++;
+    }
+    return `${bnNumber(days + 1)} ${months[month]} ${bnNumber(startYear - 593)} বঙ্গাব্দ`;
+  };
+
+  const today = now ? new Intl.DateTimeFormat(
+    lang === "bn" ? "bn-BD" : "en-GB",
+    { weekday: "long", day: "numeric", month: "long",
+      year: "numeric", timeZone: "Asia/Dhaka" }
+  ).format(now) : "";
+
+  const liveTime = now ? new Intl.DateTimeFormat(
+    lang === "bn" ? "bn-BD" : "en-GB",
+    { hour: "numeric", minute: "2-digit", second: "2-digit",
+      hour12: true, timeZone: "Asia/Dhaka" }
+  ).format(now) : "";
   useEffect(() => {
     let active = true;
     async function loadStories() {
@@ -141,7 +180,11 @@ export default function Home() {
   const filtered = filter === "all" ? stories : stories.filter(story => cats.find(c => c.slug === filter)?.keys.includes(story.category?.toLowerCase()));
   return <div className={styles.home} lang={lang}>
     <div className={styles.topBar}><div className={styles.shell + " " + styles.topInner}>
-      <span>{today} · {t("বাংলাদেশ ও বিশ্ব", "Bangladesh & World")}</span>
+      <div className={styles.dateClock}>
+        <span>{today}</span>
+        <span>{now ? banglaDate(now) : ""}</span>
+        <span>{liveTime}</span>
+      </div>
       <Link href="/archive">{t("সংবাদ আর্কাইভ", "News archive")}</Link>
     </div></div>
     <header className={styles.header}><div className={styles.shell + " " + styles.headerInner}>
