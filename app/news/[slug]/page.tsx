@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ShareButtons from "./ShareButtons";
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
@@ -42,6 +43,11 @@ function formatDate(date: string | null) {
     year: "numeric",
     month: "long",
     day: "numeric",
+    weekday: "long",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Dhaka",
   }).format(parsed);
 }
 
@@ -115,6 +121,49 @@ async function getStory(slug: string) {
   };
 }
 
+async function getRelatedStories(
+  category: string,
+  slug: string
+) {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+
+  const ruralCategories = [
+    "agriculture",
+    "fisheries",
+    "livestock",
+    "agriculture-rural-economy"
+  ];
+
+  const categories = ruralCategories.includes(category)
+    ? ruralCategories
+    : ["international", "world"].includes(category)
+    ? ["international", "world"]
+    : ["science", "technology"].includes(category)
+    ? ["science", "technology"]
+    : [category];
+
+  const { data, error } = await supabase
+    .from("stories")
+    .select("id, slug, title_bn, title_en, image_url, category, published_at, created_at")
+    .eq("status", "published")
+    .in("category", categories)
+    .neq("slug", slug)
+    .order("published_at", {
+      ascending: false,
+      nullsFirst: false
+    })
+    .order("created_at", { ascending: false })
+    .limit(4);
+
+  if (error) {
+    console.error("Related news query failed:", error.message);
+    return [];
+  }
+
+  return data || [];
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -177,8 +226,22 @@ export default async function NewsArticlePage({
 
   if (!story) notFound();
 
+  const relatedStories = await getRelatedStories(
+    story.category,
+    story.slug
+  );
+
   const dateValue = story.published_at || story.created_at;
   const date = formatDate(dateValue);
+
+  const wordCount = (story.body_bn || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+  const readingTime = Math.max(
+    1, Math.ceil(wordCount / 200)
+  ).toLocaleString("bn-BD");
   const category = categoryLabel(story.category);
 
   const canonicalUrl =
@@ -233,6 +296,16 @@ export default async function NewsArticlePage({
         ← প্রচ্ছদে ফিরে যান
       </Link>
 
+      <div className="article-new-masthead">
+        <Link href="/" aria-label="NEWSBLOOM BD">
+          <img
+            src="/newsbloom-bd-logo.png"
+            alt="NEWSBLOOM BD"
+          />
+        </Link>
+        <Link href="/search">সার্চ</Link>
+      </div>
+
       <div className="article-header">
         <div className="article-brand">
           NEWSBLOOM BD · {category}
@@ -248,21 +321,21 @@ export default async function NewsArticlePage({
 
         <div className="article-meta">
           <span>প্রকাশিত: {date}</span>
+          <span>◷ {readingTime} মিনিটে পড়ুন</span>
 
           <span>
             {story.authorType === "desk"
               ? "প্রকাশনায়: "
               : "প্রতিবেদক: "}
-            {story.authorSlug ? (
-              <Link href={`/author/${story.authorSlug}`}>
-                {story.authorName}
-              </Link>
-            ) : (
-              story.authorName
-            )}
+            <strong>{story.authorName}</strong>
           </span>
         </div>
       </div>
+
+      <ShareButtons
+        url={canonicalUrl}
+        title={story.title_bn || story.title_en || SITE_NAME}
+      />
 
       {story.image_url ? (
         <figure className="article-image">
@@ -298,6 +371,44 @@ export default async function NewsArticlePage({
           <strong>{story.authorName}</strong>
           <p>{story.authorBio}</p>
         </div>
+      )}
+
+      {relatedStories.length > 0 && (
+        <section className="nb-related">
+          <h2>সম্পর্কিত সংবাদ</h2>
+
+          <div className="nb-related-grid">
+            {relatedStories.map((item) => (
+              <Link
+                key={item.id}
+                href={`/news/${encodeURIComponent(item.slug)}`}
+                className="nb-related-card"
+              >
+                {item.image_url ? (
+                  <img
+                    src={item.image_url}
+                    alt={item.title_bn || item.title_en || ""}
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="nb-related-placeholder">
+                    NEWSBLOOM BD
+                  </div>
+                )}
+
+                <div className="nb-related-content">
+                  <span>{categoryLabel(item.category)}</span>
+
+                  <h3>{item.title_bn || item.title_en}</h3>
+
+                  <time dateTime={item.published_at || item.created_at}>
+                    {formatDate(item.published_at || item.created_at)}
+                  </time>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="article-footer">

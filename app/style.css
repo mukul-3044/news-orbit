@@ -1798,3 +1798,245 @@ footer small {
     transition: none;
   }
 }
+
+/* NEWSBLOOM BD — Professional Article Header */
+
+.article-page .article-new-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 0;
+  margin-top: 15px;
+  border-bottom: 3px solid #064537;
+}
+
+.article-page .article-new-masthead img {
+  display: block;
+  width: 270px;
+  max-width: 100%;
+  height: auto;
+}
+
+.article-page .article-new-masthead a {
+  color: #064537;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.article-page .article-meta strong {
+  color: #064537;
+  font-weight: 700;
+}
+
+.article-page .article-author-bio {
+  background: #f2f7f4;
+  border-left: 4px solid #064537;
+  padding: 20px;
+  margin-top: 30px;
+  border-radius: 5px;
+}
+
+.article-page .article-author-bio strong {
+  color: #064537;
+  font-size: 19px;
+}
+
+@media (max-width: 767px) {
+  .article-page .article-new-masthead img {
+    width: 210px;
+  }
+
+  .article-page .article-new-masthead {
+    padding: 10px 0;
+  }
+
+  .article-page .article-meta {
+    font-size: 13px;
+    gap: 8px;
+  }
+}
+
+/* NEWSBLOOM BD — Article Share Buttons */
+
+.article-page .nb-share {
+  padding: 15px 0;
+  margin: 16px 0 22px;
+  border-top: 1px solid #dce5df;
+  border-bottom: 1px solid #dce5df;
+}
+
+.article-page .nb-share-label {
+  display: block;
+  color: #064537;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.article-page .nb-share-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.article-page .nb-share-buttons a,
+.article-page .nb-share-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: 1px solid #dce5df;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  background: #fff;
+  color: #064537;
+  box-sizing: border-box;
+}
+
+.article-page .nb-share-buttons .nb-share-facebook {
+  background: #1877f2;
+  border-color: #1877f2;
+  color: white;
+}
+
+.article-page .nb-share-buttons .nb-share-whatsapp {
+  background: #168746;
+  border-color: #168746;
+  color: white;
+}
+
+.article-page .nb-share-buttons a:hover,
+.article-page .nb-share-buttons button:hover {
+  opacity: .85;
+}
+
+@media (max-width: 767px) {
+  .article-page .nb-share-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .article-page .nb-share-buttons a,
+  .article-page .nb-share-buttons button {
+    width: 100%;
+    padding: 9px 6px;
+  }
+}
+
+@media print {
+  .article-page .nb-share,
+  .article-page .article-new-masthead,
+  .article-page .article-footer,
+  .article-page > a {
+    display: none !important;
+  }
+
+  .article-page {
+    max-width: 100% !important;
+    color: black !important;
+    background: white !important;
+  }
+}
+
+/* NEWSBLOOM BD — Related News */
+
+.article-page .nb-related {
+  margin: 40px 0 30px;
+  padding-top: 18px;
+  border-top: 3px solid #064537;
+}
+
+.article-page .nb-related > h2 {
+  font-size: 25px;
+  color: #064537;
+  margin: 0 0 20px;
+  font-weight: 700;
+}
+
+.article-page .nb-related-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.article-page .nb-related-card {
+  display: block;
+  overflow: hidden;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+  background: #fff;
+  text-decoration: none;
+  color: #172b24;
+}
+
+.article-page .nb-related-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.article-page .nb-related-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  background: #064537;
+  color: #fff;
+  font-size: 14px;
+}
+
+.article-page .nb-related-content {
+  padding: 13px;
+}
+
+.article-page .nb-related-content > span {
+  color: #08785a;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.article-page .nb-related-content h3 {
+  font-size: 19px;
+  line-height: 1.5;
+  margin: 6px 0 9px;
+}
+
+.article-page .nb-related-content time {
+  color: #68766e;
+  font-size: 11px;
+}
+
+.article-page .nb-related-card:hover h3 {
+  color: #08785a;
+}
+
+@media (max-width: 767px) {
+  .article-page .nb-related-grid {
+    gap: 10px;
+  }
+
+  .article-page .nb-related-content {
+    padding: 9px;
+  }
+
+  .article-page .nb-related-content h3 {
+    font-size: 15px;
+  }
+
+  .article-page .nb-related > h2 {
+    font-size: 21px;
+  }
+}
+
+@media print {
+  .article-page .nb-related {
+    display: none !important;
+  }
+}
