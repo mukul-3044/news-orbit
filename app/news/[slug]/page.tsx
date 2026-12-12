@@ -86,7 +86,7 @@ async function getStory(slug: string) {
   if (data.byline_author_id) {
     const { data: author } = await supabase
       .from("authors")
-      .select("display_name, author_type, slug, bio")
+      .select("display_name, author_type, slug, bio, is_active")
       .eq("id", data.byline_author_id)
       .maybeSingle();
 
@@ -94,7 +94,7 @@ async function getStory(slug: string) {
       authorName = author.display_name;
       authorType = author.author_type;
       authorBio = author.bio;
-      authorSlug = author.slug;
+      authorSlug = author.is_active ? author.slug : null;
     }
   }
 
@@ -327,7 +327,18 @@ export default async function NewsArticlePage({
             {story.authorType === "desk"
               ? "প্রকাশনায়: "
               : "প্রতিবেদক: "}
-            <strong>{story.authorName}</strong>
+            <strong>
+              {story.authorSlug ? (
+                <Link
+                  href={`/author/${encodeURIComponent(story.authorSlug)}`}
+                  className="nb-article-author-link"
+                >
+                  {story.authorName}
+                </Link>
+              ) : (
+                story.authorName
+              )}
+            </strong>
           </span>
         </div>
       </div>
