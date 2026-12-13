@@ -111,6 +111,13 @@ function NewsCard({story, lang}: {story: Story; lang: Language}) {
 
 export default function Home() {
   const [stories, setStories] = useState<Story[]>([]);
+
+  const [popular, setPopular] = useState<{
+    today: (Story & { viewCount: number })[];
+    week: (Story & { viewCount: number })[];
+    month: (Story & { viewCount: number })[];
+  }>({ today: [], week: [], month: [] });
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -176,6 +183,106 @@ export default function Home() {
     void loadStories();
     return () => {active = false;};
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadPopular() {
+      try {
+        const supabase = getSupabase();
+        if (!supabase) return;
+
+        const [todayResult, weekResult, monthResult] =
+          await Promise.all([
+            supabase.rpc("get_most_read_news", {
+              p_days: 1,
+              p_limit: 5,
+            }),
+            supabase.rpc("get_most_read_news", {
+              p_days: 7,
+              p_limit: 5,
+            }),
+            supabase.rpc("get_most_read_news", {
+              p_days: 30,
+              p_limit: 5,
+            }),
+          ]);
+
+        const rpcError =
+          todayResult.error ||
+          weekResult.error ||
+          monthResult.error;
+
+        if (rpcError) throw rpcError;
+
+        const todayRows = (todayResult.data || []) as Array<{ slug: string; views: number }>;
+        const weekRows = (weekResult.data || []) as Array<{ slug: string; views: number }>;
+        const monthRows = (monthResult.data || []) as Array<{ slug: string; views: number }>;
+
+        const allRows = todayRows.concat(weekRows, monthRows);
+
+        const slugs = allRows
+          .map(row => row.slug)
+          .filter((slug, index, all) =>
+            all.indexOf(slug) === index
+          );
+
+        if (!slugs.length) {
+          if (active) {
+            setPopular({ today: [], week: [], month: [] });
+          }
+          return;
+        }
+
+        const { data: articles, error } = await supabase
+          .from("stories")
+          .select(
+            "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,status,is_breaking,published_at,created_at"
+          )
+          .eq("status", "published")
+          .in("slug", slugs);
+
+        if (error) throw error;
+
+        const articleMap = new Map(
+          ((articles || []) as Story[]).map(story => [
+            story.slug,
+            story,
+          ])
+        );
+
+        const buildList = (
+          rows: Array<{ slug: string; views: number }>
+        ) =>
+          rows.flatMap(row => {
+            const story = articleMap.get(row.slug);
+            return story
+              ? [{
+                  ...story,
+                  viewCount: Number(row.views) || 0,
+                }]
+              : [];
+          });
+
+        if (active) {
+          setPopular({
+            today: buildList(todayRows),
+            week: buildList(weekRows),
+            month: buildList(monthRows),
+          });
+        }
+      } catch (err) {
+        console.error("Popular news loading failed:", err);
+      }
+    }
+
+    void loadPopular();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const t = (bn: string, en: string) => lang === "bn" ? bn : en;
   const featured = stories[0];
   const breaking = stories.filter(story => story.is_breaking);
@@ -219,6 +326,49 @@ export default function Home() {
         <div className={styles.grid}>{filtered.slice(0,8).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div>
         {!loading && !error && filter !== "all" && !filtered.length && <p className={styles.notice}>{t("এই বিভাগে সাম্প্রতিক সংবাদ নেই।", "No recent stories in this category.")}</p>}
       </section>
+
+      {(popular.today.length > 0 ||
+        popular.week.length > 0 ||
+        popular.month.length > 0) && (
+        <section className={styles.section}>
+          <div className={styles.sectionHead}>
+            <h2>{t("পাঠকপ্রিয় সংবাদ", "Most Read News")}</h2>
+          </div>
+
+          {(["today", "week", "month"] as const).map(period => {
+            const headings = {
+              today: t("আজকের সর্বাধিক পঠিত", "Most Read Today"),
+              week: t("এই সপ্তাহের সর্বাধিক পঠিত", "Most Read This Week"),
+              month: t("গত ৩০ দিনের সর্বাধিক পঠিত", "Most Read in Last 30 Days"),
+            };
+
+            return (
+              <div key={period} style={{ marginTop: "24px" }}>
+                <div className={styles.sectionHead}>
+                  <h2>{headings[period]}</h2>
+                </div>
+
+                {popular[period].length > 0 ? (
+                  <div className={styles.grid}>
+                    {popular[period].map(story => (
+                      <NewsCard
+                        key={story.id}
+                        story={story}
+                        lang={lang}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className={styles.notice}>
+                    {t("এখনো পর্যাপ্ত পাঠকসংখ্যা নেই।", "No popular articles yet.")}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       <section className={styles.rural}><div className={styles.sectionHead}><div><small>{t("বিশেষ সংবাদ", "SPECIAL COVERAGE")}</small><h2>{t("কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy")}</h2></div><Link href="/category/agriculture-rural-economy">{t("সব দেখুন", "View all")} →</Link></div><p>{t("উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।", "Production, technology, climate and rural economy.")}</p><div className={styles.ruralLinks}>{[["কৃষি","Agriculture","agriculture"],["মৎস্য","Fisheries","fisheries"],["প্রাণিসম্পদ","Livestock","livestock"]].map(([bn,en,key]) => <Link key={key} href="/category/agriculture-rural-economy">{t(bn,en)} <span>↗</span></Link>)}</div><div className={styles.grid}>{stories.filter(s => ["agriculture","fisheries","livestock"].includes(s.category?.toLowerCase())).slice(0,4).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section>
       {cats.filter(c => c.slug !== "agriculture-rural-economy").map(c => { const items = stories.filter(s => c.keys.includes(s.category?.toLowerCase())).slice(0,4); return items.length ? <section key={c.slug} className={styles.section}><div className={styles.sectionHead}><h2>{t(c.label,labelOf(c.slug,"en"))}</h2><Link href={`/category/${c.slug}`}>{t("সব দেখুন", "View all")} →</Link></div><div className={styles.grid}>{items.map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section> : null;})}
       <section className={styles.directory}><h2>{t("দেশ ও বিশ্ব", "Explore the newsroom")}</h2><div>{cats.map(c => <Link key={c.slug} href={`/category/${c.slug}`}>{t(c.label,labelOf(c.slug,"en"))} <span>↗</span></Link>)}</div></section>
