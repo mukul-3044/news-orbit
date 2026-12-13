@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import Link from "next/link";
 import ArticleLink from "../../ArticleLink";
 import ShareButtons from "./ShareButtons";
@@ -67,6 +69,31 @@ export default function ArticleContent({
   pageLanguage?: "bn" | "en";
 }) {
   const { lang: preferredLanguage, setLang } = useLanguage();
+
+  // Count one article view per browser tab session.
+  useEffect(() => {
+    const key = `newsbloom:view:${story.slug}`;
+
+    if (sessionStorage.getItem(key)) return;
+
+    sessionStorage.setItem(key, "1");
+
+    fetch("/api/article-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: story.slug }),
+      keepalive: true,
+    })
+      .then((response) => {
+        if (!response.ok) {
+          sessionStorage.removeItem(key);
+        }
+      })
+      .catch(() => {
+        sessionStorage.removeItem(key);
+      });
+  }, [story.slug]);
+
 
   const lang = pageLanguage || preferredLanguage;
 
