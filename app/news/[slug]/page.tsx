@@ -107,7 +107,7 @@ export async function generateMetadata({
       title,
       description: description.slice(0, 300),
       publishedTime: story.published_at || story.created_at,
-      modifiedTime: story.updated_at || story.published_at || story.created_at,
+      modifiedTime: story.updated_at && new Date(story.updated_at).getTime() > new Date(story.published_at || story.created_at).getTime() ? story.updated_at : story.published_at || story.created_at,
       authors: [story.authorName],
       images: story.image_url
         ? [{ url: story.image_url, alt: title }]
@@ -166,7 +166,7 @@ export default async function NewsArticlePage({
     articleSection: categoryLabel(story.category),
     image: story.image_url ? [story.image_url] : undefined,
     datePublished: dateValue,
-    dateModified: story.updated_at || dateValue,
+    dateModified: story.updated_at && new Date(story.updated_at).getTime() > new Date(dateValue).getTime() ? story.updated_at : dateValue,
     inLanguage: "bn-BD",
     isAccessibleForFree: true,
 
