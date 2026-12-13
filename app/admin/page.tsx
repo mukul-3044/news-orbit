@@ -87,6 +87,31 @@ type AuthorPerformance = {
   avg_views: number;
 };
 
+type ReferralSourceStat = {
+  source: string;
+  views: number;
+  share_pct: number | null;
+};
+
+type ReferralDailyStat = {
+  date: string;
+  views: number;
+};
+
+type ReferralAnalytics = {
+  total_views: number;
+  sources: ReferralSourceStat[];
+  daily: ReferralDailyStat[];
+};
+
+const referralSourceLabels: Record<string, string> = {
+  facebook: "Facebook",
+  whatsapp: "WhatsApp",
+  google: "Google",
+  direct: "Direct",
+  other: "Other",
+};
+
 const cats = [
   ["জাতীয়", "national"],
   ["রাজনীতি", "politics"],
@@ -171,6 +196,8 @@ export default function AdminPage() {
   const [authorPerformance, setAuthorPerformance] =
     useState<AuthorPerformance[]>([]);
   const [trafficDays, setTrafficDays] = useState<TrafficDay[]>([]);
+  const [referralAnalytics, setReferralAnalytics] =
+    useState<ReferralAnalytics | null>(null);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -285,6 +312,22 @@ export default function AdminPage() {
         } else {
           setTrafficDays((trafficData || []) as TrafficDay[]);
         }
+
+        // Referral analytics
+        const { data: referralData, error: referralError } =
+          await supabase.rpc("get_admin_referral_analytics");
+
+        if (referralError) {
+          console.error(
+            "Referral analytics load failed:",
+            referralError.message
+          );
+          setReferralAnalytics(null);
+        } else {
+          setReferralAnalytics(
+            referralData as ReferralAnalytics
+          );
+        }
       }
     } else {
       setAnalytics(null);
@@ -292,6 +335,7 @@ export default function AdminPage() {
       setCategoryPerformance([]);
       setTrafficDays([]);
       setAuthorPerformance([]);
+      setReferralAnalytics(null);
     }
 
     const { data: authorData, error: authorError } = await supabase
@@ -1399,6 +1443,225 @@ export default function AdminPage() {
             30 calendar days. Only published articles with assigned
             byline authors are included.
           </small>
+        </section>
+      )}
+
+
+      {/* REFERRAL ANALYTICS DASHBOARD */}
+
+      {canManage && (
+        <section className="cmsPanel cmsAnalytics cmsReferralPanel">
+
+          <div className="cmsAnalyticsHeading">
+            <div>
+              <span>NEWSBLOOM BD · AUDIENCE INTELLIGENCE</span>
+              <h2>Referral Analytics Dashboard</h2>
+              <small>
+                গত ৩০ দিনের Traffic Source Analysis
+              </small>
+            </div>
+
+            <span className="cmsLiveBadge">
+              LAST 30 DAYS
+            </span>
+          </div>
+
+          {referralAnalytics === null ? (
+            <p role="status">
+              Referral analytics data unavailable.
+              Please refresh the dashboard.
+            </p>
+          ) : (
+            <>
+              <div className="cmsReferralCards">
+
+                <div className="cmsReferralCard cmsReferralTotal">
+                  <span>Total Referral Views</span>
+                  <strong>
+                    {Number(referralAnalytics.total_views || 0)
+                      .toLocaleString("en-US")}
+                  </strong>
+                  <small>Last 30 days</small>
+                </div>
+
+                {referralAnalytics.sources.map(item => (
+                  <div
+                    className="cmsReferralCard"
+                    key={item.source}
+                  >
+                    <span>
+                      {referralSourceLabels[item.source] || item.source}
+                    </span>
+
+                    <strong>
+                      {Number(item.views || 0)
+                        .toLocaleString("en-US")}
+                    </strong>
+
+                    <small>
+                      {Number(item.share_pct || 0).toFixed(1)}%
+                      {" of total traffic"}
+                    </small>
+                  </div>
+                ))}
+
+              </div>
+
+              <div className="cmsReferralBreakdown">
+                <h3>Traffic Source Distribution</h3>
+
+                {referralAnalytics.sources.map(item => {
+                  const share = Math.min(
+                    100,
+                    Math.max(0, Number(item.share_pct) || 0)
+                  );
+
+                  return (
+                    <div
+                      className="cmsReferralSource"
+                      key={item.source}
+                    >
+                      <div className="cmsReferralSourceHeader">
+                        <strong>
+                          {referralSourceLabels[item.source] || item.source}
+                        </strong>
+
+                        <span>
+                          {Number(item.views || 0)
+                            .toLocaleString("en-US")}
+                          {" · "}
+                          {share.toFixed(1)}%
+                        </span>
+                      </div>
+
+                      <div
+                        className="cmsReferralBar"
+                        role="progressbar"
+                        aria-valuenow={share}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`${item.source} traffic share`}
+                      >
+                        <span style={{ width: `${share}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="cmsReferralChart">
+                <h3>Daily Referral Traffic</h3>
+
+                {referralAnalytics.daily.length === 0 ? (
+                  <p>No referral traffic records available.</p>
+                ) : (
+                  <>
+                    <div className="cmsReferralSvgWrap">
+                      <svg
+                        viewBox="0 0 900 250"
+                        role="img"
+                        aria-label="Daily referral traffic over 30 days"
+                        preserveAspectRatio="none"
+                      >
+                        {[30, 90, 150, 220].map(y => (
+                          <line
+                            key={y}
+                            x1="24"
+                            y1={y}
+                            x2="876"
+                            y2={y}
+                            stroke="#e6ece8"
+                            strokeWidth="1"
+                          />
+                        ))}
+
+                        <polyline
+                          points={(() => {
+                            const days = referralAnalytics.daily;
+                            const max = Math.max(
+                              1,
+                              ...days.map(d => Number(d.views) || 0)
+                            );
+
+                            return days.map((day, index) => {
+                              const x = days.length <= 1
+                                ? 24
+                                : 24 + (index / (days.length - 1)) * 852;
+
+                              const y = 220 -
+                                ((Number(day.views) || 0) / max) * 190;
+
+                              return `${x},${y}`;
+                            }).join(" ");
+                          })()}
+                          fill="none"
+                          stroke="#176044"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+
+                        {referralAnalytics.daily.map((day, index) => {
+                          const days = referralAnalytics.daily;
+                          const max = Math.max(
+                            1,
+                            ...days.map(d => Number(d.views) || 0)
+                          );
+
+                          const x = days.length <= 1
+                            ? 24
+                            : 24 + (index / (days.length - 1)) * 852;
+
+                          const y = 220 -
+                            ((Number(day.views) || 0) / max) * 190;
+
+                          return (
+                            <circle
+                              key={day.date}
+                              cx={x}
+                              cy={y}
+                              r="3"
+                              fill="#176044"
+                            />
+                          );
+                        })}
+                      </svg>
+                    </div>
+
+                    <div className="cmsReferralDateLabels">
+                      {referralAnalytics.daily
+                        .filter((_, index, days) =>
+                          index === 0 ||
+                          index === 7 ||
+                          index === 14 ||
+                          index === 21 ||
+                          index === days.length - 1
+                        )
+                        .map(day => (
+                          <span key={day.date}>
+                            {new Date(
+                              day.date + "T00:00:00Z"
+                            ).toLocaleDateString("en-GB", {
+                              day: "numeric",
+                              month: "short",
+                              timeZone: "UTC"
+                            })}
+                          </span>
+                        ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            </>
+          )}
+
+          <small className="cmsAnalyticsNote">
+            Source: Supabase story_referral_daily_views.
+            Reporting period: last 30 calendar days (UTC).
+            Sources are classified using UTM parameters
+            and browser referrer information.
+          </small>
+
         </section>
       )}
 

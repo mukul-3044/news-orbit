@@ -2977,3 +2977,139 @@ footer small {
     min-width: 620px;
   }
 }
+
+
+
+/* NEWSBLOOM BD - Referral Analytics Dashboard */
+
+.cmsReferralPanel {
+  border-top: 3px solid #176044;
+}
+
+.cmsReferralCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.cmsReferralCard {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 17px;
+  border: 1px solid #e7ece8;
+  border-radius: 11px;
+  background: #fcfdfc;
+}
+
+.cmsReferralCard span {
+  color: #64746b;
+  font-size: 12px;
+}
+
+.cmsReferralCard strong {
+  color: #176044;
+  font-size: 23px;
+  font-weight: 750;
+}
+
+.cmsReferralCard small {
+  color: #7b8580;
+  font-size: 11px;
+}
+
+.cmsReferralTotal {
+  background: #eff6f1;
+  border-color: #dcebe0;
+}
+
+.cmsReferralBreakdown,
+.cmsReferralChart {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #e7ece8;
+  border-radius: 12px;
+  background: #fcfdfc;
+}
+
+.cmsReferralBreakdown h3,
+.cmsReferralChart h3 {
+  margin: 0 0 20px;
+}
+
+.cmsReferralSource {
+  margin-bottom: 19px;
+}
+
+.cmsReferralSource:last-child {
+  margin-bottom: 0;
+}
+
+.cmsReferralSourceHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.cmsReferralSourceHeader span {
+  color: #64746b;
+}
+
+.cmsReferralBar {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9efeb;
+}
+
+.cmsReferralBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #176044;
+  transition: width 0.3s ease;
+}
+
+.cmsReferralSvgWrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.cmsReferralSvgWrap svg {
+  display: block;
+  width: 100%;
+  height: 220px;
+  overflow: visible;
+}
+
+.cmsReferralDateLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  color: #78847e;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .cmsReferralCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cmsReferralBreakdown,
+  .cmsReferralChart {
+    padding: 13px;
+  }
+
+  .cmsReferralSourceHeader {
+    font-size: 12px;
+  }
+
+  .cmsReferralSvgWrap svg {
+    height: 180px;
+  }
+}
