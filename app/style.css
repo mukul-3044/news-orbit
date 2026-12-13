@@ -2862,3 +2862,61 @@ footer small {
     font-size: 11px;
   }
 }
+
+
+/* NEWSBLOOM BD - Traffic Growth */
+
+.cmsTrafficPanel {
+  border-top: 3px solid #176044;
+}
+
+.cmsTrafficChart {
+  margin-top: 28px;
+  padding: 20px;
+  border: 1px solid #e7ece8;
+  border-radius: 12px;
+  background: #fcfdfc;
+}
+
+.cmsTrafficChart h3 {
+  margin: 0 0 20px;
+}
+
+.cmsTrafficSvgWrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.cmsTrafficSvgWrap svg {
+  display: block;
+  width: 100%;
+  height: 230px;
+  overflow: visible;
+}
+
+.cmsTrafficLabels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: #78847e;
+  font-size: 11px;
+}
+
+.cmsTrafficPeak {
+  margin-top: 20px;
+  padding: 14px;
+  border-radius: 9px;
+  background: #f0f5f1;
+  color: #176044;
+}
+
+@media (max-width: 600px) {
+  .cmsTrafficChart {
+    padding: 12px;
+  }
+
+  .cmsTrafficSvgWrap svg {
+    height: 180px;
+  }
+}

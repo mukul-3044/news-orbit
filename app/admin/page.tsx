@@ -73,6 +73,11 @@ type CategoryPerformance = {
   share_pct: number | null;
 };
 
+type TrafficDay = {
+  date: string;
+  views: number;
+};
+
 const cats = [
   ["জাতীয়", "national"],
   ["রাজনীতি", "politics"],
@@ -154,6 +159,7 @@ export default function AdminPage() {
   const [trendingArticles, setTrendingArticles] = useState<TrendingArticle[]>([]);
   const [categoryPerformance, setCategoryPerformance] =
     useState<CategoryPerformance[]>([]);
+  const [trafficDays, setTrafficDays] = useState<TrafficDay[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -243,11 +249,22 @@ export default function AdminPage() {
             (categoryData || []) as CategoryPerformance[]
           );
         }
+
+        const { data: trafficData, error: trafficError } =
+          await supabase.rpc("get_admin_traffic_growth");
+
+        if (trafficError) {
+          console.error("Traffic analytics failed:", trafficError.message);
+          setTrafficDays([]);
+        } else {
+          setTrafficDays((trafficData || []) as TrafficDay[]);
+        }
       }
     } else {
       setAnalytics(null);
       setTrendingArticles([]);
       setCategoryPerformance([]);
+      setTrafficDays([]);
     }
 
     const { data: authorData, error: authorError } = await supabase
@@ -913,6 +930,42 @@ export default function AdminPage() {
   const previewBody =
     body || "আপনার বিস্তারিত সংবাদ এখানে দেখা যাবে।";
 
+  const trafficTotal = trafficDays.reduce(
+    (sum, day) => sum + (Number(day.views) || 0),
+    0
+  );
+
+  const averageTraffic = trafficDays.length
+    ? trafficTotal / trafficDays.length
+    : 0;
+
+  const peakTrafficDay = trafficDays.reduce<TrafficDay | null>(
+    (best, day) =>
+      !best || Number(day.views) > Number(best.views)
+        ? day
+        : best,
+    null
+  );
+
+  const trafficMax = Math.max(
+    1,
+    ...trafficDays.map(day => Number(day.views) || 0)
+  );
+
+  const trafficChartPoints = trafficDays.map((day, index) => {
+    const x = trafficDays.length <= 1
+      ? 24
+      : 24 + (index / (trafficDays.length - 1)) * 852;
+
+    const y = 220 - (
+      (Number(day.views) || 0) / trafficMax
+    ) * 190;
+
+    return `${x},${y}`;
+  }).join(" ");
+
+
+
   return (
     <main className="wrap section adminPage">
 
@@ -1121,6 +1174,127 @@ export default function AdminPage() {
           <small className="cmsAnalyticsNote">
             Traffic share is calculated from recorded article views
             during the last 30 calendar days.
+          </small>
+        </section>
+      )}
+
+
+      {/* TRAFFIC GROWTH ANALYTICS */}
+
+      {canManage && (
+        <section className="cmsPanel cmsAnalytics cmsTrafficPanel">
+          <div className="cmsAnalyticsHeading">
+            <div>
+              <span>NEWSBLOOM BD · TRAFFIC INTELLIGENCE</span>
+              <h2>Traffic Growth Analytics</h2>
+              <small>গত ৩০ দিনের দৈনিক Article Views</small>
+            </div>
+            <span className="cmsLiveBadge">LAST 30 DAYS</span>
+          </div>
+
+          <div className="cmsAnalyticsGrid">
+            <div className="cmsAnalyticsCard">
+              <span>Total Views</span>
+              <strong>
+                {trafficTotal.toLocaleString("en-US")}
+              </strong>
+            </div>
+
+            <div className="cmsAnalyticsCard">
+              <span>Average Daily Views</span>
+              <strong>
+                {averageTraffic.toFixed(1)}
+              </strong>
+            </div>
+
+            <div className="cmsAnalyticsCard">
+              <span>Peak Daily Views</span>
+              <strong>
+                {Math.max(
+                  0,
+                  ...trafficDays.map(day => Number(day.views) || 0)
+                ).toLocaleString("en-US")}
+              </strong>
+            </div>
+
+            <div className="cmsAnalyticsCard">
+              <span>Days Recorded</span>
+              <strong>{trafficDays.length}</strong>
+            </div>
+          </div>
+
+          <div className="cmsTrafficChart">
+            <h3>Daily Traffic Trend</h3>
+
+            {trafficDays.length === 0 ? (
+              <p>Traffic data এখনো পাওয়া যায়নি।</p>
+            ) : (
+              <>
+                <div className="cmsTrafficSvgWrap">
+                  <svg
+                    viewBox="0 0 900 250"
+                    role="img"
+                    aria-label="Daily article views over the last 30 days"
+                    preserveAspectRatio="none"
+                  >
+                    {[30, 90, 150, 220].map(y => (
+                      <line
+                        key={y}
+                        x1="24"
+                        y1={y}
+                        x2="876"
+                        y2={y}
+                        stroke="#e6ece8"
+                        strokeWidth="1"
+                      />
+                    ))}
+
+                    <polyline
+                      points={trafficChartPoints}
+                      fill="none"
+                      stroke="#176044"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+
+                <div className="cmsTrafficLabels">
+                  {trafficDays
+                    .filter((_, index) =>
+                      index === 0 ||
+                      index === 7 ||
+                      index === 14 ||
+                      index === 21 ||
+                      index === trafficDays.length - 1
+                    )
+                    .map(day => (
+                      <span key={day.date}>
+                        {new Date(
+                          day.date + "T00:00:00Z"
+                        ).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          timeZone: "UTC"
+                        })}
+                      </span>
+                    ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          <div className="cmsTrafficPeak">
+            <strong>Peak Traffic Day:</strong>{" "}
+            {peakTrafficDay && Number(peakTrafficDay.views) > 0
+              ? `${peakTrafficDay.date} · ${Number(peakTrafficDay.views).toLocaleString("en-US")} views`
+              : "No recorded views yet"}
+          </div>
+
+          <small className="cmsAnalyticsNote">
+            Source: Supabase daily article view records.
+            Zero-view dates are included. All dates use UTC.
           </small>
         </section>
       )}
