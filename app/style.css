@@ -2790,3 +2790,75 @@ footer small {
   text-align: right;
 }
 
+
+
+/* NEWSBLOOM BD - Category Performance */
+
+.cmsCategoryAnalytics {
+  border-top: 3px solid #176044;
+}
+
+.cmsCategoryRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 0;
+  border-bottom: 1px solid #edf0ee;
+}
+
+.cmsCategoryInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmsCategoryTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cmsCategoryTitle small {
+  color: #78847e;
+  font-size: 12px;
+}
+
+.cmsCategoryBar {
+  width: 100%;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9efeb;
+}
+
+.cmsCategoryBar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #176044;
+  transition: width 0.3s ease;
+}
+
+.cmsCategoryPercentage {
+  min-width: 58px;
+  text-align: right;
+  color: #176044;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .cmsCategoryRow {
+    gap: 9px;
+  }
+
+  .cmsCategoryTitle {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .cmsCategoryTitle small {
+    font-size: 11px;
+  }
+}

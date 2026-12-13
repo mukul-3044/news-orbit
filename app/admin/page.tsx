@@ -66,6 +66,13 @@ type TrendingArticle = {
   growth_pct: number | null;
 };
 
+type CategoryPerformance = {
+  category: string;
+  total_views: number;
+  article_count: number;
+  share_pct: number | null;
+};
+
 const cats = [
   ["জাতীয়", "national"],
   ["রাজনীতি", "politics"],
@@ -145,6 +152,8 @@ export default function AdminPage() {
   const [stories, setStories] = useState<Story[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [trendingArticles, setTrendingArticles] = useState<TrendingArticle[]>([]);
+  const [categoryPerformance, setCategoryPerformance] =
+    useState<CategoryPerformance[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -219,10 +228,26 @@ export default function AdminPage() {
             (trendingData || []) as TrendingArticle[]
           );
         }
+
+        const { data: categoryData, error: categoryError } =
+          await supabase.rpc("get_admin_category_performance");
+
+        if (categoryError) {
+          console.error(
+            "Category analytics load failed:",
+            categoryError.message
+          );
+          setCategoryPerformance([]);
+        } else {
+          setCategoryPerformance(
+            (categoryData || []) as CategoryPerformance[]
+          );
+        }
       }
     } else {
       setAnalytics(null);
       setTrendingArticles([]);
+      setCategoryPerformance([]);
     }
 
     const { data: authorData, error: authorError } = await supabase
@@ -1024,6 +1049,78 @@ export default function AdminPage() {
           <small className="cmsAnalyticsNote">
             Ranking is based on recent views. Growth compares consecutive
             seven-day periods. Zero previous views are marked NEW.
+          </small>
+        </section>
+      )}
+
+
+      {/* CATEGORY PERFORMANCE ANALYTICS */}
+
+      {canManage && (
+        <section className="cmsPanel cmsAnalytics cmsCategoryAnalytics">
+          <div className="cmsAnalyticsHeading">
+            <div>
+              <span>NEWSBLOOM BD · CONTENT PERFORMANCE</span>
+              <h2>Category-wise Performance</h2>
+              <small>গত ৩০ দিনের বিভাগভিত্তিক পাঠকসংখ্যা</small>
+            </div>
+            <span className="cmsLiveBadge">TOP CATEGORIES</span>
+          </div>
+
+          {categoryPerformance.length === 0 ? (
+            <p>এখনো কোনো বিভাগের View Data পাওয়া যায়নি।</p>
+          ) : (
+            categoryPerformance.map((item, index) => {
+              const views = Number(item.total_views) || 0;
+              const articles = Number(item.article_count) || 0;
+              const share = Math.min(
+                100,
+                Math.max(0, Number(item.share_pct) || 0)
+              );
+
+              const categoryName =
+                categoryNames[item.category?.toLowerCase()] ||
+                item.category;
+
+              return (
+                <div className="cmsCategoryRow" key={item.category}>
+                  <span className="cmsAnalyticsRank">
+                    {index + 1}
+                  </span>
+
+                  <div className="cmsCategoryInfo">
+                    <div className="cmsCategoryTitle">
+                      <strong>{categoryName}</strong>
+                      <small>
+                        {articles.toLocaleString("en-US")} articles
+                        {" · "}
+                        {views.toLocaleString("en-US")} views
+                      </small>
+                    </div>
+
+                    <div
+                      className="cmsCategoryBar"
+                      role="progressbar"
+                      aria-valuenow={share}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={`${categoryName} traffic share`}
+                    >
+                      <span style={{ width: `${share}%` }} />
+                    </div>
+                  </div>
+
+                  <strong className="cmsCategoryPercentage">
+                    {share.toFixed(1)}%
+                  </strong>
+                </div>
+              );
+            })
+          )}
+
+          <small className="cmsAnalyticsNote">
+            Traffic share is calculated from recorded article views
+            during the last 30 calendar days.
           </small>
         </section>
       )}
