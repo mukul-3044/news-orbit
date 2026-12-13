@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./style.css";
+import Script from "next/script";
 import { LanguageProvider } from "./LanguageProvider";
 
 const siteUrl = "https://www.newsbloombd.com";
@@ -79,6 +80,18 @@ export default function Layout({
   return (
     <html lang="bn">
       <body>
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-G0G037KTLL"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){window.dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-G0G037KTLL');
+          `}
+        </Script>
         <LanguageProvider>
           {children}
         </LanguageProvider>
