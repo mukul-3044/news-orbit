@@ -1,51 +1,103 @@
 import type { MetadataRoute } from "next";
 import { getSupabase } from "@/lib/supabase";
+import { hasEnglishTranslation } from "@/lib/article-language";
 
-// Official NEWSBLOOM BD domain
 const SITE_URL = "https://www.newsbloombd.com";
 
-export const revalidate = 3600;
+export const revalidate = 300;
+
+const categories = [
+  "national",
+  "politics",
+  "international",
+  "agriculture-rural-economy",
+  "business",
+  "sports",
+  "entertainment",
+  "weather",
+  "science",
+  "editorial",
+  "jobs",
+  "education",
+];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-
-  // Static pages
-  const staticRoutes = [
-    "",
-    "/archive",
-  ].map((route) => ({
-    url: `${SITE_URL}${route}`,
-    lastModified: new Date(),
-    changeFrequency: "daily" as const,
-    priority: route === "" ? 1 : 0.6,
-  }));
+  const staticRoutes: MetadataRoute.Sitemap = [
+    { url: SITE_URL },
+    { url: `${SITE_URL}/archive` },
+    { url: `${SITE_URL}/about` },
+    { url: `${SITE_URL}/contact` },
+    { url: `${SITE_URL}/editorial-policy` },
+    ...categories.map((slug) => ({
+      url: `${SITE_URL}/category/${slug}`,
+    })),
+  ];
 
   const supabase = getSupabase();
 
   if (!supabase) return staticRoutes;
 
-  // Fetch only published news
-  const { data, error } = await supabase
-    .from("stories")
-    .select("slug, published_at, created_at")
-    .eq("status", "published")
-    .order("published_at", { ascending: false });
+  const articleRoutes: MetadataRoute.Sitemap = [];
+  const authorRoutes: MetadataRoute.Sitemap = [];
+  const pageSize = 500;
 
-  if (error) {
-    console.error("Sitemap generation error:", error);
-    return staticRoutes;
+  // Published articles with pagination
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase
+      .from("stories")
+      .select("id,slug,title_en,excerpt_bn,excerpt_en,body_en")
+      .eq("status", "published")
+      .order("id", { ascending: true })
+      .range(start, start + pageSize - 1);
+
+    if (error) {
+      throw new Error(`Article sitemap: ${error.message}`);
+    }
+
+    for (const story of data || []) {
+      if (story.slug) {
+        articleRoutes.push({
+          url: `${SITE_URL}/news/${encodeURIComponent(story.slug)}`,
+        });
+
+        if (hasEnglishTranslation(story)) {
+          articleRoutes.push({
+            url: `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`,
+          });
+        }
+      }
+    }
+
+    if (!data || data.length < pageSize) break;
   }
 
-  // Generate article URLs
-  const articleRoutes = (data || [])
-    .filter((story) => story.slug)
-    .map((story) => ({
-      url: `${SITE_URL}/news/${encodeURIComponent(story.slug)}`,
-      lastModified: new Date(
-        story.published_at || story.created_at || new Date()
-      ),
-      changeFrequency: "weekly" as const,
-      priority: 0.8,
-    }));
+  // Active author profiles
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await supabase
+      .from("authors")
+      .select("id,slug")
+      .eq("is_active", true)
+      .order("id", { ascending: true })
+      .range(start, start + pageSize - 1);
 
-  return [...staticRoutes, ...articleRoutes];
+    if (error) {
+      throw new Error(`Author sitemap: ${error.message}`);
+    }
+
+    for (const author of data || []) {
+      if (author.slug) {
+        authorRoutes.push({
+          url: `${SITE_URL}/author/${encodeURIComponent(author.slug)}`,
+        });
+      }
+    }
+
+    if (!data || data.length < pageSize) break;
+  }
+
+  return [
+    ...staticRoutes,
+    ...articleRoutes,
+    ...authorRoutes,
+  ];
 }

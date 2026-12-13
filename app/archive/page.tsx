@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ArticleLink from "../ArticleLink";
 import { useLanguage } from "../LanguageProvider";
 import {
   LocalText,
@@ -121,7 +122,7 @@ export default function ArchivePage() {
       let request = supabase
         .from("stories")
         .select(
-          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,published_at,created_at",
+          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at",
           { count: "exact" }
         )
         .eq("status", "published");
@@ -299,8 +300,8 @@ export default function ArchivePage() {
             <div className="archive-list">
               {stories.map((story) => (
                 <article className="archive-item" key={story.id}>
-                  <Link
-                    href={`/news/${encodeURIComponent(story.slug)}`}
+                  <ArticleLink
+                    story={story}
                     className="archive-item-link"
                   >
                     {story.image_url ? (
@@ -323,7 +324,7 @@ export default function ArchivePage() {
         )}
                       <b>{t("বিস্তারিত পড়ুন ↗", "Read More ↗")}</b>
                     </div>
-                  </Link>
+                  </ArticleLink>
                 </article>
               ))}
             </div>
@@ -359,7 +360,11 @@ export default function ArchivePage() {
       <footer>
         <h2>NEWSBLOOM BD</h2>
         <b>SEE BEYOND THE HEADLINES</b>
-        <p>{t("আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা", "About Us | Contact | Editorial Policy")}</p>
+        <div className="nb-footer-links">
+          <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
+          <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
+          <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+        </div>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>
     </>

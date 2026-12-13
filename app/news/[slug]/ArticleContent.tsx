@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import ArticleLink from "../../ArticleLink";
 import ShareButtons from "./ShareButtons";
 import { useLanguage } from "../../LanguageProvider";
+import { hasEnglishTranslation } from "@/lib/article-language";
 
 type Story = {
   slug: string;
@@ -57,12 +59,24 @@ export default function ArticleContent({
   story,
   relatedStories,
   canonicalUrl,
+  pageLanguage,
 }: {
   story: Story;
   relatedStories: RelatedStory[];
   canonicalUrl: string;
+  pageLanguage?: "bn" | "en";
 }) {
-  const { lang, setLang, t } = useLanguage();
+  const { lang: preferredLanguage, setLang } = useLanguage();
+
+  const lang = pageLanguage || preferredLanguage;
+
+  const t = (bn: string, en: string) =>
+    lang === "en" ? en : bn;
+
+  const englishAvailable = hasEnglishTranslation(story);
+
+  const banglaUrl = `/news/${encodeURIComponent(story.slug)}`;
+  const englishUrl = `/en/news/${encodeURIComponent(story.slug)}`;
 
   const title = lang === "en"
     ? story.title_en?.trim() || story.title_bn
@@ -121,7 +135,7 @@ export default function ArticleContent({
   const category = categoryLabel(story.category);
 
   return (
-    <main className="article-page">
+    <main className="article-page" lang={lang}>
 
       <Link href="/" style={{ color: "#176044", textDecoration: "none" }}>
         {t("← প্রচ্ছদে ফিরে যান", "← Back to Home")}
@@ -137,21 +151,45 @@ export default function ArticleContent({
 
         <div className="nb-article-actions">
           <div className="nb-article-language">
-            <button
-              type="button"
-              aria-pressed={lang === "bn"}
-              onClick={() => setLang("bn")}
-            >
-              বাংলা
-            </button>
+            {pageLanguage ? (
+              <>
+                <Link
+                  href={banglaUrl}
+                  aria-current={lang === "bn" ? "page" : undefined}
+                  onClick={() => setLang("bn")}
+                >
+                  বাংলা
+                </Link>
 
-            <button
-              type="button"
-              aria-pressed={lang === "en"}
-              onClick={() => setLang("en")}
-            >
-              English
-            </button>
+                {englishAvailable && (
+                  <Link
+                    href={englishUrl}
+                    aria-current={lang === "en" ? "page" : undefined}
+                    onClick={() => setLang("en")}
+                  >
+                    English
+                  </Link>
+                )}
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={lang === "bn"}
+                  onClick={() => setLang("bn")}
+                >
+                  বাংলা
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={lang === "en"}
+                  onClick={() => setLang("en")}
+                >
+                  English
+                </button>
+              </>
+            )}
           </div>
 
           <Link href="/search">
@@ -260,9 +298,9 @@ export default function ArticleContent({
                 : item.title_bn || item.title_en || "";
 
               return (
-                <Link
+                <ArticleLink
                   key={item.id}
-                  href={`/news/${encodeURIComponent(item.slug)}`}
+                  story={item} language={lang}
                   className="nb-related-card"
                 >
                   {item.image_url ? (
@@ -288,7 +326,7 @@ export default function ArticleContent({
                       {formatDate(item.published_at || item.created_at)}
                     </time>
                   </div>
-                </Link>
+                </ArticleLink>
               );
             })}
           </div>
@@ -299,6 +337,12 @@ export default function ArticleContent({
         <Link href="/">
           NEWSBLOOM BD · SEE BEYOND THE HEADLINES
         </Link>
+        <div className="nb-footer-links">
+          <Link href="/about">{t("আমাদের সম্পর্কে", "About Us")}</Link>
+          <Link href="/contact">{t("যোগাযোগ", "Contact")}</Link>
+          <Link href="/editorial-policy">{t("সম্পাদকীয় নীতিমালা", "Editorial Policy")}</Link>
+        </div>
+
       </div>
 
     </main>

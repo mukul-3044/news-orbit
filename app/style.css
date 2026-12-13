@@ -2523,3 +2523,126 @@ footer small {
     font-size: 12px;
   }
 }
+
+/* SEO article language links */
+.nb-article-language a {
+  display: inline-block;
+  padding: 7px 12px;
+  color: #064537;
+  background: #f2f7f4;
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.nb-article-language a[aria-current="page"] {
+  color: #fff;
+  background: #064537;
+}
+
+
+/* NEWSBLOOM BD Information Pages */
+
+.nb-info-page {
+  max-width: 960px;
+  margin: 30px auto;
+  padding: 20px;
+}
+
+.nb-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #176044;
+}
+
+.nb-info-header img {
+  width: 240px;
+  max-width: 100%;
+  height: auto;
+}
+
+.nb-info-content {
+  margin: 25px 0;
+  padding: 35px;
+  background: #fff;
+  border: 1px solid #e0e7e3;
+  border-radius: 8px;
+}
+
+.nb-info-content small {
+  color: #176044;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.nb-info-content h1 {
+  font-size: 34px;
+  color: #064537;
+  margin: 12px 0 24px;
+}
+
+.nb-info-content p {
+  font-size: 17px;
+  line-height: 1.9;
+  margin-bottom: 20px;
+}
+
+.nb-info-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+  padding: 25px;
+  background: #064537;
+}
+
+.nb-info-footer a {
+  color: white;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .nb-info-page {
+    margin: 10px auto;
+    padding: 12px;
+  }
+
+  .nb-info-header img {
+    width: 165px;
+  }
+
+  .nb-info-content {
+    padding: 20px;
+  }
+
+  .nb-info-content h1 {
+    font-size: 27px;
+  }
+
+  .nb-info-content p {
+    font-size: 16px;
+  }
+}
+
+/* Public information footer links */
+.nb-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 22px;
+  margin: 16px 0;
+}
+
+.nb-footer-links a {
+  color: inherit;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.nb-footer-links a:hover {
+  text-decoration: underline;
+}

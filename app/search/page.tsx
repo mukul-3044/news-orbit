@@ -1,4 +1,5 @@
 import Link from "next/link";
+import ArticleLink from "../ArticleLink";
 import {
   LocalText,
   LocalDate,
@@ -113,7 +114,7 @@ export default async function SearchPage({
       let request = supabase
         .from("stories")
         .select(
-          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,published_at,created_at",
+          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at",
           { count: "exact" }
         )
         .eq("status", "published")
@@ -213,7 +214,7 @@ export default async function SearchPage({
                 <div className="search-results-grid">
                   {stories.map((story) => (
                     <article className="search-result-card" key={story.id}>
-                      <Link href={`/news/${encodeURIComponent(story.slug)}`}>
+                      <ArticleLink story={story}>
                         {story.image_url ? (
                           <img
                             className="search-result-image"
@@ -236,7 +237,7 @@ export default async function SearchPage({
         )}
                           <b><LocalText bn="বিস্তারিত পড়ুন ↗" en="Read More ↗" /></b>
                         </div>
-                      </Link>
+                      </ArticleLink>
                     </article>
                   ))}
                 </div>
@@ -268,7 +269,11 @@ export default async function SearchPage({
       <footer>
         <h2>NEWSBLOOM BD</h2>
         <b>SEE BEYOND THE HEADLINES</b>
-        <p><LocalText bn="আমাদের সম্পর্কে　|　যোগাযোগ　|　সম্পাদকীয় নীতিমালা" en="About Us | Contact | Editorial Policy" /></p>
+        <div className="nb-footer-links">
+          <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
+          <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
+          <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+        </div>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>
     </>

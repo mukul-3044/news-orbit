@@ -43,6 +43,17 @@ export function LanguageProvider({
     document.documentElement.lang = lang;
   }, [lang]);
 
+  useEffect(() => {
+    const path = window.location.pathname;
+
+    if (path.startsWith("/en/news/")) {
+      setLanguage("en");
+      try {
+        localStorage.setItem("newsbloom-language", "en");
+      } catch {}
+    }
+  }, []);
+
   function setLang(language: Language) {
     setLanguage(language);
 

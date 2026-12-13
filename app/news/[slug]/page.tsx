@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import ArticleContent from "./ArticleContent";
 import { notFound } from "next/navigation";
-import { getSupabase } from "@/lib/supabase";
+import { getStory, getRelatedStories } from "@/lib/article-data";
+import { hasEnglishTranslation } from "@/lib/article-language";
 
 export const dynamic = "force-dynamic";
 
@@ -61,108 +62,6 @@ type ArticleAuthor = {
   bio: string | null;
 };
 
-async function getStory(slug: string) {
-  const supabase = getSupabase();
-  if (!supabase) return null;
-
-  const { data, error } = await supabase
-    .from("stories")
-    .select(
-      "id, slug, title_bn, title_en, excerpt_bn, excerpt_en, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at"
-    )
-    .eq("slug", slug)
-    .eq("status", "published")
-    .maybeSingle();
-
-  if (error || !data) return null;
-
-  let authorName = `${SITE_NAME} ডেস্ক`;
-  let authorType = "desk";
-  let authorBio: string | null = null;
-  let authorSlug: string | null = null;
-
-  // First priority: selected publication byline
-  if (data.byline_author_id) {
-    const { data: author } = await supabase
-      .from("authors")
-      .select("display_name, author_type, slug, bio, is_active")
-      .eq("id", data.byline_author_id)
-      .maybeSingle();
-
-    if (author) {
-      authorName = author.display_name;
-      authorType = author.author_type;
-      authorBio = author.bio;
-      authorSlug = author.is_active ? author.slug : null;
-    }
-  }
-
-  // Legacy fallback for older stories
-  if (!data.byline_author_id && data.author_id) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", data.author_id)
-      .maybeSingle();
-
-    if (profile?.full_name) {
-      authorName = profile.full_name;
-      authorType = "reporter";
-    }
-  }
-
-  return {
-    ...data,
-    authorName,
-    authorType,
-    authorBio,
-    authorSlug,
-  };
-}
-
-async function getRelatedStories(
-  category: string,
-  slug: string
-) {
-  const supabase = getSupabase();
-  if (!supabase) return [];
-
-  const ruralCategories = [
-    "agriculture",
-    "fisheries",
-    "livestock",
-    "agriculture-rural-economy"
-  ];
-
-  const categories = ruralCategories.includes(category)
-    ? ruralCategories
-    : ["international", "world"].includes(category)
-    ? ["international", "world"]
-    : ["science", "technology"].includes(category)
-    ? ["science", "technology"]
-    : [category];
-
-  const { data, error } = await supabase
-    .from("stories")
-    .select("id, slug, title_bn, title_en, image_url, category, published_at, created_at")
-    .eq("status", "published")
-    .in("category", categories)
-    .neq("slug", slug)
-    .order("published_at", {
-      ascending: false,
-      nullsFirst: false
-    })
-    .order("created_at", { ascending: false })
-    .limit(4);
-
-  if (error) {
-    console.error("Related news query failed:", error.message);
-    return [];
-  }
-
-  return data || [];
-}
-
 export async function generateMetadata({
   params,
 }: {
@@ -180,8 +79,8 @@ export async function generateMetadata({
   const title = story.title_bn || story.title_en || "সর্বশেষ সংবাদ";
 
   const description =
-    story.excerpt_bn ||
-    story.title_en ||
+    story.excerpt_bn?.trim() ||
+    story.body_bn?.trim().replace(/\s+/g, " ").slice(0, 160) ||
     `${title} — ${SITE_NAME}-এ বিস্তারিত পড়ুন।`;
 
   const canonicalUrl =
@@ -192,6 +91,13 @@ export async function generateMetadata({
     description: description.slice(0, 300),
     alternates: {
       canonical: canonicalUrl,
+      languages: hasEnglishTranslation(story)
+        ? {
+            bn: canonicalUrl,
+            en: `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`,
+            "x-default": canonicalUrl,
+          }
+        : undefined,
     },
     openGraph: {
       type: "article",
@@ -201,7 +107,6 @@ export async function generateMetadata({
       title,
       description: description.slice(0, 300),
       publishedTime: story.published_at || story.created_at,
-      modifiedTime: story.published_at || story.created_at,
       authors: [story.authorName],
       images: story.image_url
         ? [{ url: story.image_url, alt: title }]
@@ -249,28 +154,42 @@ export default async function NewsArticlePage({
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
-    headline: story.title_bn,
-    description: story.excerpt_bn || story.title_en || story.title_bn,
+    "@id": `${canonicalUrl}#article`,
+    url: canonicalUrl,
+    headline: story.title_bn || story.title_en,
+    description:
+      story.excerpt_bn?.trim() ||
+      story.body_bn?.trim().replace(/\s+/g, " ").slice(0, 160) ||
+      story.title_bn,
+    articleBody: story.body_bn || undefined,
+    articleSection: categoryLabel(story.category),
     image: story.image_url ? [story.image_url] : undefined,
     datePublished: dateValue,
-    dateModified: dateValue,
     inLanguage: "bn-BD",
+    isAccessibleForFree: true,
+
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": canonicalUrl,
     },
+
     author: {
       "@type":
         story.authorType === "desk" ? "Organization" : "Person",
       name: story.authorName,
+      url: story.authorSlug
+        ? `${SITE_URL}/author/${encodeURIComponent(story.authorSlug)}`
+        : undefined,
     },
+
     publisher: {
       "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
       url: SITE_URL,
       logo: {
         "@type": "ImageObject",
-        url: `${SITE_URL}/newsbloom-bd-favicon.png`,
+        url: `${SITE_URL}/newsbloom-bd-logo.png`,
       },
     },
   };
@@ -288,6 +207,7 @@ export default async function NewsArticlePage({
         story={story}
         relatedStories={relatedStories}
         canonicalUrl={canonicalUrl}
+        pageLanguage="bn"
       />
     </>
   );

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ArticleLink from "../../ArticleLink";
 import {
   LocalText,
   LocalDate,
@@ -113,7 +114,7 @@ export default async function AuthorPage({
   const { data, count, error } = await supabase
     .from("stories")
     .select(
-      "id,slug,title_bn,title_en,image_url,published_at,created_at,excerpt_bn,excerpt_en",
+      "id,slug,title_bn,title_en,image_url,published_at,created_at,excerpt_bn,excerpt_en,body_en",
       { count: "exact" }
     )
     .eq("byline_author_id", author.id)
@@ -225,9 +226,9 @@ export default async function AuthorPage({
         ) : (
           <div className="nb-author-grid">
             {stories.map((story) => (
-              <Link
+              <ArticleLink
                 key={story.id}
-                href={`/news/${encodeURIComponent(story.slug)}`}
+                story={story}
                 className="nb-author-card"
               >
                 {story.image_url ? (
@@ -257,7 +258,7 @@ export default async function AuthorPage({
                     </p>
                   )}
                 </div>
-              </Link>
+              </ArticleLink>
             ))}
           </div>
         )}
@@ -288,6 +289,12 @@ export default async function AuthorPage({
         <Link href="/">
           NEWSBLOOM BD · SEE BEYOND THE HEADLINES
         </Link>
+      
+        <div className="nb-footer-links">
+          <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
+          <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
+          <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+        </div>
       </footer>
 
     </main>
