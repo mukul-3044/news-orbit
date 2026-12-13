@@ -76,12 +76,83 @@ export default function ArticleContent({
 
     if (sessionStorage.getItem(key)) return;
 
+    function detectReferralSource():
+      "facebook" | "whatsapp" | "google" | "direct" | "other" {
+
+      const params = new URLSearchParams(window.location.search);
+      const utmSource = (params.get("utm_source") || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[\s_-]/g, "");
+
+      if (utmSource) {
+        if (
+          utmSource.includes("facebook") ||
+          utmSource === "fb" ||
+          utmSource === "meta"
+        ) return "facebook";
+
+        if (
+          utmSource.includes("whatsapp") ||
+          utmSource === "wa"
+        ) return "whatsapp";
+
+        if (utmSource.includes("google")) return "google";
+
+        if (utmSource === "direct") return "direct";
+
+        return "other";
+      }
+
+      if (!document.referrer) return "direct";
+
+      try {
+        const refHost = new URL(document.referrer)
+          .hostname.toLowerCase().replace(/^www\./, "");
+
+        const currentHost = window.location.hostname
+          .toLowerCase().replace(/^www\./, "");
+
+        if (refHost === currentHost) return "direct";
+
+        if (
+          refHost === "facebook.com" ||
+          refHost.endsWith(".facebook.com") ||
+          refHost === "fb.com" ||
+          refHost.endsWith(".fb.com") ||
+          refHost === "fb.watch"
+        ) return "facebook";
+
+        if (
+          refHost === "whatsapp.com" ||
+          refHost.endsWith(".whatsapp.com") ||
+          refHost.endsWith(".whatsapp.net") ||
+          refHost === "wa.me"
+        ) return "whatsapp";
+
+        if (
+          refHost === "google.com" ||
+          refHost.startsWith("google.") ||
+          refHost.endsWith(".google.com")
+        ) return "google";
+
+        return "other";
+      } catch {
+        return "other";
+      }
+    }
+
+    const source = detectReferralSource();
+
     sessionStorage.setItem(key, "1");
 
     fetch("/api/article-view", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: story.slug }),
+      body: JSON.stringify({
+        slug: story.slug,
+        source,
+      }),
       keepalive: true,
     })
       .then((response) => {
