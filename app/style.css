@@ -2920,3 +2920,60 @@ footer small {
     height: 180px;
   }
 }
+
+
+/* NEWSBLOOM BD - Author Performance */
+
+.cmsAuthorAnalytics {
+  border-top: 3px solid #176044;
+}
+
+.cmsAuthorTableWrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 18px;
+}
+
+.cmsAuthorTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.cmsAuthorTable th {
+  padding: 13px 12px;
+  background: #f2f6f3;
+  color: #52645a;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cmsAuthorTable td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0ee;
+  vertical-align: middle;
+}
+
+.cmsAuthorTable td strong {
+  display: block;
+  color: #253b30;
+}
+
+.cmsAuthorType {
+  display: block;
+  margin-top: 4px;
+  color: #7b8580;
+  font-size: 11px;
+}
+
+.cmsAuthorTotalViews {
+  color: #176044;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .cmsAuthorTable {
+    min-width: 620px;
+  }
+}

@@ -78,6 +78,15 @@ type TrafficDay = {
   views: number;
 };
 
+type AuthorPerformance = {
+  author_id: string;
+  display_name: string;
+  author_type: string;
+  article_count: number;
+  total_views: number;
+  avg_views: number;
+};
+
 const cats = [
   ["জাতীয়", "national"],
   ["রাজনীতি", "politics"],
@@ -159,6 +168,8 @@ export default function AdminPage() {
   const [trendingArticles, setTrendingArticles] = useState<TrendingArticle[]>([]);
   const [categoryPerformance, setCategoryPerformance] =
     useState<CategoryPerformance[]>([]);
+  const [authorPerformance, setAuthorPerformance] =
+    useState<AuthorPerformance[]>([]);
   const [trafficDays, setTrafficDays] = useState<TrafficDay[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
@@ -250,6 +261,21 @@ export default function AdminPage() {
           );
         }
 
+        const { data: authorData, error: authorPerformanceError } =
+          await supabase.rpc("get_admin_author_performance");
+
+        if (authorPerformanceError) {
+          console.error(
+            "Author analytics load failed:",
+            authorPerformanceError.message
+          );
+          setAuthorPerformance([]);
+        } else {
+          setAuthorPerformance(
+            (authorData || []) as AuthorPerformance[]
+          );
+        }
+
         const { data: trafficData, error: trafficError } =
           await supabase.rpc("get_admin_traffic_growth");
 
@@ -265,6 +291,7 @@ export default function AdminPage() {
       setTrendingArticles([]);
       setCategoryPerformance([]);
       setTrafficDays([]);
+      setAuthorPerformance([]);
     }
 
     const { data: authorData, error: authorError } = await supabase
@@ -1295,6 +1322,82 @@ export default function AdminPage() {
           <small className="cmsAnalyticsNote">
             Source: Supabase daily article view records.
             Zero-view dates are included. All dates use UTC.
+          </small>
+        </section>
+      )}
+
+
+      {/* AUTHOR PERFORMANCE ANALYTICS */}
+
+      {canManage && (
+        <section className="cmsPanel cmsAnalytics cmsAuthorAnalytics">
+          <div className="cmsAnalyticsHeading">
+            <div>
+              <span>NEWSBLOOM BD · NEWSROOM PERFORMANCE</span>
+              <h2>Author Performance Analytics</h2>
+              <small>গত ৩০ দিনের প্রতিবেদকভিত্তিক পারফরম্যান্স</small>
+            </div>
+            <span className="cmsLiveBadge">TOP 10 AUTHORS</span>
+          </div>
+
+          {authorPerformance.length === 0 ? (
+            <p>
+              এখনো Author Performance Data পাওয়া যায়নি।
+              Published Article-এ Byline Author যুক্ত আছে কি না পরীক্ষা করুন।
+            </p>
+          ) : (
+            <div className="cmsAuthorTableWrap">
+              <table className="cmsAuthorTable">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Author</th>
+                    <th>Articles</th>
+                    <th>Total Views</th>
+                    <th>Average Views</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {authorPerformance.map((author, index) => (
+                    <tr key={author.author_id}>
+                      <td>
+                        <span className="cmsAnalyticsRank">
+                          {index + 1}
+                        </span>
+                      </td>
+
+                      <td>
+                        <strong>{author.display_name}</strong>
+                        <small className="cmsAuthorType">
+                          {author.author_type}
+                        </small>
+                      </td>
+
+                      <td>
+                        {Number(author.article_count).toLocaleString("en-US")}
+                      </td>
+
+                      <td className="cmsAuthorTotalViews">
+                        {Number(author.total_views).toLocaleString("en-US")}
+                      </td>
+
+                      <td>
+                        {Number(author.avg_views).toLocaleString("en-US", {
+                          maximumFractionDigits: 1
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <small className="cmsAnalyticsNote">
+            Ranking is based on total article views during the last
+            30 calendar days. Only published articles with assigned
+            byline authors are included.
           </small>
         </section>
       )}
