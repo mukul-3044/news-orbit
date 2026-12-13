@@ -9,7 +9,7 @@ export async function getStory(slug: string) {
   const { data, error } = await supabase
     .from("stories")
     .select(
-      "id, slug, title_bn, title_en, excerpt_bn, excerpt_en, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at"
+      "id, slug, title_bn, title_en, excerpt_bn, excerpt_en, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at, updated_at"
     )
     .eq("slug", slug)
     .eq("status", "published")
