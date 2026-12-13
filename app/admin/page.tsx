@@ -44,6 +44,19 @@ type Profile = {
   role: "admin" | "editor" | "journalist";
 };
 
+type Analytics = {
+  total_views: number;
+  today_views: number;
+  week_views: number;
+  month_views: number;
+  top_articles: {
+    slug: string;
+    title_bn: string;
+    title_en: string | null;
+    views: number;
+  }[];
+};
+
 const cats = [
   ["জাতীয়", "national"],
   ["রাজনীতি", "politics"],
@@ -121,6 +134,7 @@ export default function AdminPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const [stories, setStories] = useState<Story[]>([]);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -169,7 +183,25 @@ export default function AdminPage() {
       return;
     }
 
-    setProfile(p as Profile);
+    const loadedProfile = p as Profile;
+    setProfile(loadedProfile);
+
+    if (
+      loadedProfile.role === "admin" ||
+      loadedProfile.role === "editor"
+    ) {
+      const { data: analyticsData, error: analyticsError } =
+        await supabase.rpc("get_admin_article_view_stats");
+
+      if (analyticsError) {
+        console.error("Analytics load failed:", analyticsError.message);
+        setAnalytics(null);
+      } else {
+        setAnalytics(analyticsData as Analytics);
+      }
+    } else {
+      setAnalytics(null);
+    }
 
     const { data: authorData, error: authorError } = await supabase
       .from("authors")
@@ -862,6 +894,68 @@ export default function AdminPage() {
         <p className="cmsMessage" role="status">
           {message}
         </p>
+      )}
+
+
+      {/* ADMIN ANALYTICS */}
+
+      {canManage && analytics && (
+        <section className="cmsPanel cmsAnalytics">
+          <div className="cmsAnalyticsHeading">
+            <div>
+              <span>NEWSBLOOM BD · PERFORMANCE</span>
+              <h2>Article Analytics</h2>
+              <small>সংবাদ পাঠকসংখ্যার পরিসংখ্যান</small>
+            </div>
+            <span className="cmsLiveBadge">LIVE DATA</span>
+          </div>
+
+          <div className="cmsAnalyticsGrid">
+            {[
+              ["Total Views", analytics.total_views],
+              ["Today", analytics.today_views],
+              ["Last 7 Days", analytics.week_views],
+              ["Last 30 Days", analytics.month_views],
+            ].map(([label, value]) => (
+              <div className="cmsAnalyticsCard" key={String(label)}>
+                <span>{label}</span>
+                <strong>
+                  {Number(value).toLocaleString("en-US")}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="cmsAnalyticsRanking">
+            <h3>Top 10 Most Read Articles</h3>
+
+            {analytics.top_articles.length === 0 ? (
+              <p>এখনো কোনো Article View পাওয়া যায়নি।</p>
+            ) : (
+              analytics.top_articles.map((article, index) => (
+                <div className="cmsAnalyticsRow" key={article.slug}>
+                  <span className="cmsAnalyticsRank">
+                    {index + 1}
+                  </span>
+                  <div className="cmsAnalyticsArticle">
+                    <strong>{article.title_bn}</strong>
+                    {article.title_en && (
+                      <small>{article.title_en}</small>
+                    )}
+                  </div>
+                  <strong className="cmsAnalyticsViews">
+                    {Number(article.views).toLocaleString("en-US")} views
+                  </strong>
+                </div>
+              ))
+            )}
+          </div>
+
+          <small className="cmsAnalyticsNote">
+            Views are calculated from stored daily article records.
+            Time periods use UTC dates.
+          </small>
+        </section>
       )}
 
       {/* TWO COLUMN EDITOR */}
