@@ -57,6 +57,15 @@ type Analytics = {
   }[];
 };
 
+type TrendingArticle = {
+  slug: string;
+  title_bn: string;
+  title_en: string | null;
+  recent_views: number;
+  previous_views: number;
+  growth_pct: number | null;
+};
+
 const cats = [
   ["জাতীয়", "national"],
   ["রাজনীতি", "politics"],
@@ -135,6 +144,7 @@ export default function AdminPage() {
 
   const [stories, setStories] = useState<Story[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [trendingArticles, setTrendingArticles] = useState<TrendingArticle[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -198,9 +208,21 @@ export default function AdminPage() {
         setAnalytics(null);
       } else {
         setAnalytics(analyticsData as Analytics);
+        const { data: trendingData, error: trendingError } =
+          await supabase.rpc("get_admin_trending_news");
+
+        if (trendingError) {
+          console.error("Trending news load failed:", trendingError.message);
+          setTrendingArticles([]);
+        } else {
+          setTrendingArticles(
+            (trendingData || []) as TrendingArticle[]
+          );
+        }
       }
     } else {
       setAnalytics(null);
+      setTrendingArticles([]);
     }
 
     const { data: authorData, error: authorError } = await supabase
@@ -954,6 +976,54 @@ export default function AdminPage() {
           <small className="cmsAnalyticsNote">
             Views are calculated from stored daily article records.
             Time periods use UTC dates.
+          </small>
+        </section>
+      )}
+
+
+      {/* TRENDING NEWS INTELLIGENCE */}
+
+      {canManage && analytics && (
+        <section className="cmsPanel cmsAnalytics cmsTrending">
+          <div className="cmsAnalyticsHeading">
+            <div>
+              <span>NEWSBLOOM BD · NEWSROOM INTELLIGENCE</span>
+              <h2>Trending News</h2>
+              <small>গত ৭ দিন বনাম তার আগের ৭ দিনের তুলনা</small>
+            </div>
+            <span className="cmsLiveBadge">TRENDING</span>
+          </div>
+
+          {trendingArticles.length === 0 ? (
+            <p>এখনো Trending News নির্ধারণের মতো পর্যাপ্ত View নেই।</p>
+          ) : (
+            trendingArticles.map((article, index) => (
+              <div className="cmsAnalyticsRow" key={article.slug}>
+                <span className="cmsAnalyticsRank">
+                  {index + 1}
+                </span>
+
+                <div className="cmsAnalyticsArticle">
+                  <strong>{article.title_bn}</strong>
+                  <small>
+                    Last 7 days: {Number(article.recent_views).toLocaleString("en-US")}
+                    {" · "}
+                    Previous 7 days: {Number(article.previous_views).toLocaleString("en-US")}
+                  </small>
+                </div>
+
+                <strong className="cmsAnalyticsViews">
+                  {article.growth_pct === null
+                    ? "NEW"
+                    : `${article.growth_pct > 0 ? "+" : ""}${Number(article.growth_pct).toFixed(1)}%`}
+                </strong>
+              </div>
+            ))
+          )}
+
+          <small className="cmsAnalyticsNote">
+            Ranking is based on recent views. Growth compares consecutive
+            seven-day periods. Zero previous views are marked NEW.
           </small>
         </section>
       )}

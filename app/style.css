@@ -2777,3 +2777,16 @@ footer small {
     font-size: 11px;
   }
 }
+\n
+
+/* NEWSBLOOM BD - Trending Intelligence */
+
+.cmsTrending {
+  border-top: 3px solid #176044;
+}
+
+.cmsTrending .cmsAnalyticsViews {
+  min-width: 75px;
+  text-align: right;
+}
+
