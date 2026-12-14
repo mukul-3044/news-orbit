@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 
 type Role = "admin" | "editor" | "journalist";
 
 type UserProfile = {
   id: string;
-  full_name: string | null;
+  email: string;
+  full_name: string;
   role: Role;
+  active: boolean;
 };
 
 const roles: Role[] = ["admin", "editor", "journalist"];
@@ -22,37 +24,64 @@ export default function UserRoleManagement() {
   const [savingId, setSavingId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [newRole, setNewRole] = useState<Role>("journalist");
+  const [inviting, setInviting] = useState(false);
 
-  async function loadUsers() {
+  async function apiRequest(
+    method: string,
+    body?: Record<string, unknown>
+  ) {
     const supabase = getSupabase();
-    if (!supabase) {
-      setError("Database connection unavailable.");
-      setLoading(false);
-      return;
+    if (!supabase) throw new Error("Database unavailable.");
+
+    const { data, error } = await supabase.auth.getSession();
+    if (error) throw error;
+
+    const token = data.session?.access_token;
+    if (!token) throw new Error("Please login again.");
+
+    const response = await fetch("/api/admin/users", {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Request failed.");
     }
 
+    return result;
+  }
+
+  async function loadUsers() {
     setLoading(true);
     setError("");
 
     try {
+      const supabase = getSupabase();
+      if (!supabase) throw new Error("Database unavailable.");
+
       const { data: auth } = await supabase.auth.getUser();
-      setCurrentUserId(auth.user?.id ?? null);
+      setCurrentUserId(auth.user?.id || null);
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id,full_name,role")
-        .order("full_name", { ascending: true });
+      const result = await apiRequest("GET");
+      const rows = result.users as UserProfile[];
 
-      if (error) throw error;
-
-      const rows = (data || []) as UserProfile[];
       setUsers(rows);
 
-      const nextDrafts: Record<string, Role> = {};
+      const next: Record<string, Role> = {};
       rows.forEach(user => {
-        nextDrafts[user.id] = user.role;
+        next[user.id] = user.role;
       });
-      setDrafts(nextDrafts);
+      setDrafts(next);
+
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load users.");
     } finally {
@@ -68,6 +97,7 @@ export default function UserRoleManagement() {
     const nextRole = drafts[user.id];
 
     if (!nextRole || nextRole === user.role) return;
+
     if (user.id === currentUserId) {
       setError("You cannot change your own role.");
       return;
@@ -83,7 +113,7 @@ export default function UserRoleManagement() {
     try {
       const { error } = await supabase.rpc("admin_change_user_role", {
         p_user_id: user.id,
-        p_role: nextRole,
+        p_role: nextRole
       });
 
       if (error) throw error;
@@ -94,7 +124,7 @@ export default function UserRoleManagement() {
         )
       );
 
-      setMessage(`Role updated successfully for ${user.full_name || user.id}.`);
+      setMessage("Role updated successfully.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Role update failed.");
       setDrafts(previous => ({ ...previous, [user.id]: user.role }));
@@ -103,8 +133,72 @@ export default function UserRoleManagement() {
     }
   }
 
+  async function inviteUser(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setInviting(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const result = await apiRequest("POST", {
+        email,
+        full_name: name,
+        role: newRole
+      });
+
+      setMessage(result.message || "Invitation sent.");
+      setName("");
+      setEmail("");
+      setNewRole("journalist");
+      await loadUsers();
+
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invitation failed.");
+    } finally {
+      setInviting(false);
+    }
+  }
+
+  async function toggleAccount(user: UserProfile) {
+    if (user.id === currentUserId) {
+      setError("You cannot deactivate your own account.");
+      return;
+    }
+
+    const action = user.active ? "deactivate" : "activate";
+
+    if (!window.confirm(`Are you sure you want to ${action} ${user.email}?`)) {
+      return;
+    }
+
+    setSavingId(user.id);
+    setError("");
+    setMessage("");
+
+    try {
+      const result = await apiRequest("PATCH", {
+        user_id: user.id,
+        active: !user.active
+      });
+
+      setUsers(previous =>
+        previous.map(item =>
+          item.id === user.id
+            ? { ...item, active: !user.active }
+            : item
+        )
+      );
+
+      setMessage(result.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Account update failed.");
+    } finally {
+      setSavingId("");
+    }
+  }
+
   const filtered = users.filter(user =>
-    `${user.full_name || ""} ${user.id} ${user.role}`
+    `${user.full_name} ${user.email} ${user.id} ${user.role}`
       .toLowerCase()
       .includes(search.toLowerCase())
   );
@@ -115,10 +209,57 @@ export default function UserRoleManagement() {
         <div>
           <span>NEWSBLOOM BD · ADMIN SECURITY</span>
           <h2>User & Role Management</h2>
-          <small>ব্যবহারকারী ও অ্যাকাউন্টের ভূমিকা পরিচালনা</small>
+          <small>ব্যবহারকারী ও অ্যাকাউন্ট পরিচালনা</small>
         </div>
         <span className="cmsLiveBadge">ADMIN ONLY</span>
       </div>
+
+      <form onSubmit={inviteUser} style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))",
+        gap: 12,
+        margin: "20px 0",
+        padding: 16,
+        border: "1px solid #dce5df",
+        borderRadius: 10
+      }}>
+        <h3 style={{ gridColumn: "1 / -1", margin: 0 }}>
+          Invite New User
+        </h3>
+
+        <input
+          required
+          maxLength={120}
+          placeholder="Full name"
+          value={name}
+          onChange={e => setName(e.target.value)}
+        />
+
+        <input
+          required
+          type="email"
+          placeholder="Email address"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+        />
+
+        <select
+          value={newRole}
+          onChange={e => setNewRole(e.target.value as Role)}
+        >
+          {roles.map(role => (
+            <option key={role} value={role}>{role}</option>
+          ))}
+        </select>
+
+        <button
+          type="submit"
+          className="secondaryBtn"
+          disabled={inviting}
+        >
+          {inviting ? "Sending..." : "Send Invitation"}
+        </button>
+      </form>
 
       <div style={{
         display: "flex",
@@ -128,7 +269,7 @@ export default function UserRoleManagement() {
       }}>
         <input
           type="search"
-          placeholder="Search name, user ID or role..."
+          placeholder="Search name, email or role..."
           aria-label="Search users"
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -161,7 +302,7 @@ export default function UserRoleManagement() {
           }}>
             <thead>
               <tr>
-                {["User", "User ID", "Current Role", "Change Role", "Action"].map(label => (
+                {["User", "Email", "Role", "Change Role", "Account", "Action"].map(label => (
                   <th key={label} style={{
                     padding: 10,
                     textAlign: "left",
@@ -181,42 +322,61 @@ export default function UserRoleManagement() {
                       {user.full_name || "Unnamed User"}
                       {isSelf && <small> (You)</small>}
                     </td>
+
                     <td style={{
                       padding: 10,
                       borderBottom: "1px solid #eee",
-                      maxWidth: 180,
                       overflowWrap: "anywhere"
                     }}>
-                      {user.id}
+                      {user.email}
                     </td>
+
                     <td style={{ padding: 10, borderBottom: "1px solid #eee" }}>
                       {user.role}
                     </td>
+
                     <td style={{ padding: 10, borderBottom: "1px solid #eee" }}>
                       <select
-                        aria-label={`Change role for ${user.full_name || user.id}`}
                         value={drafts[user.id] || user.role}
                         disabled={isSelf || savingId === user.id}
-                        onChange={e =>
-                          setDrafts(previous => ({
-                            ...previous,
-                            [user.id]: e.target.value as Role
-                          }))
-                        }
+                        onChange={e => setDrafts(previous => ({
+                          ...previous,
+                          [user.id]: e.target.value as Role
+                        }))}
                       >
                         {roles.map(role => (
                           <option key={role} value={role}>{role}</option>
                         ))}
                       </select>
                     </td>
+
                     <td style={{ padding: 10, borderBottom: "1px solid #eee" }}>
+                      {user.active ? "Active" : "Deactivated"}
+                    </td>
+
+                    <td style={{
+                      padding: 10,
+                      borderBottom: "1px solid #eee",
+                      whiteSpace: "nowrap"
+                    }}>
                       <button
                         type="button"
                         className="secondaryBtn"
                         disabled={isSelf || !changed || savingId === user.id}
                         onClick={() => updateRole(user)}
                       >
-                        {savingId === user.id ? "Saving..." : "Update"}
+                        Update
+                      </button>
+
+                      {" "}
+
+                      <button
+                        type="button"
+                        className="secondaryBtn"
+                        disabled={isSelf || savingId === user.id}
+                        onClick={() => toggleAccount(user)}
+                      >
+                        {user.active ? "Deactivate" : "Activate"}
                       </button>
                     </td>
                   </tr>
@@ -228,7 +388,7 @@ export default function UserRoleManagement() {
       )}
 
       <p style={{ fontSize: 12, marginTop: 12 }}>
-        {filtered.length} users · Role changes require Admin authorization.
+        {filtered.length} users · Latest account data · Admin protected
       </p>
     </section>
   );
