@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { getSupabase } from "@/lib/supabase-browser";
+import EditorialAuditLog from "./EditorialAuditLog";
 import { translateToEnglish } from "@/lib/free-translate";
 
 type Story = {
@@ -1067,6 +1068,9 @@ export default function AdminPage() {
         </p>
       )}
 
+
+      {/* EDITORIAL AUDIT LOG */}
+      {profile?.role === "admin" && <EditorialAuditLog />}
 
       {/* ADMIN ANALYTICS */}
 
