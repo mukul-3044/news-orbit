@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSupabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 
 const allowedSources = [
   "facebook",
@@ -39,7 +39,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = getSupabase();
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const secretKey = process.env.SUPABASE_SECRET_KEY;
+
+    const supabase = url && secretKey
+      ? createClient(url, secretKey, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+          },
+        })
+      : null;
 
     if (!supabase) {
       return NextResponse.json(
