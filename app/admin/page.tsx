@@ -10,6 +10,7 @@ import {
 
 import { getSupabase } from "@/lib/supabase-browser";
 import EditorialAuditLog from "./EditorialAuditLog";
+import UserRoleManagement from "./UserRoleManagement";
 import { translateToEnglish } from "@/lib/free-translate";
 
 type Story = {
@@ -1070,6 +1071,7 @@ export default function AdminPage() {
 
 
       {/* EDITORIAL AUDIT LOG */}
+      {profile?.role === "admin" && <UserRoleManagement />}
       {profile?.role === "admin" && <EditorialAuditLog />}
 
       {/* ADMIN ANALYTICS */}
