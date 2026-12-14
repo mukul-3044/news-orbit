@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import ArticleLink from "../ArticleLink";
 import { useLanguage } from "../LanguageProvider";
@@ -24,6 +25,19 @@ type Story = {
   published_at: string | null;
   created_at: string;
 };
+
+
+function canOptimizeImage(src: string) {
+  try {
+    const url = new URL(src);
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return !!base &&
+      url.origin === new URL(base).origin &&
+      url.pathname.startsWith("/storage/v1/object/public/");
+  } catch {
+    return false;
+  }
+}
 
 const PAGE_SIZE = 10;
 
@@ -319,7 +333,23 @@ export default function ArchiveClient({
                     className="archive-item-link"
                   >
                     {story.image_url ? (
-                      <img src={story.image_url} alt={story.title_bn} />
+                      canOptimizeImage(story.image_url) ? (
+                        <Image
+                          src={story.image_url}
+                          alt={story.title_bn}
+                          width={480}
+                          height={270}
+                          sizes="(max-width: 768px) 35vw, 240px"
+                          quality={75}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <img
+                          src={story.image_url}
+                          alt={story.title_bn}
+                          loading="lazy"
+                        />
+                      )
                     ) : (
                       <div className="archive-item-placeholder">
                         NEWSBLOOM BD

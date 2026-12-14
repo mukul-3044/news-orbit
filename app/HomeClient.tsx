@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import ArticleLink from "./ArticleLink";
 import { useLanguage } from "./LanguageProvider";
@@ -94,9 +95,45 @@ function excerptOf(story: Story, lang: Language) {
 function labelOf(category: string, lang: Language) {
   return lang === "en" ? englishCategories[category?.toLowerCase()] || category || "Other" : categoryLabel(category);
 }
+
+function canOptimizeImage(src: string) {
+  try {
+    const url = new URL(src);
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    return !!base &&
+      url.origin === new URL(base).origin &&
+      url.pathname.startsWith("/storage/v1/object/public/");
+  } catch {
+    return false;
+  }
+}
+
 function Picture({story, lang, lead = false}: {story: Story; lang: Language; lead?: boolean}) {
   return <div className={styles.picture}>
-    {story.image_url ? <img src={story.image_url} alt={titleOf(story, lang)} loading={lead ? "eager" : "lazy"} onError={e => {e.currentTarget.style.display = "none";}} /> : null}
+    {story.image_url ? (
+      canOptimizeImage(story.image_url) ? (
+        <Image
+          src={story.image_url}
+          alt={titleOf(story, lang)}
+          width={1200}
+          height={675}
+          sizes={lead
+            ? "(max-width: 768px) 100vw, 720px"
+            : "(max-width: 768px) 50vw, 360px"}
+          priority={lead}
+          quality={75}
+          onError={e => {e.currentTarget.style.display = "none";}}
+        />
+      ) : (
+        <img
+          src={story.image_url}
+          alt={titleOf(story, lang)}
+          loading={lead ? "eager" : "lazy"}
+          fetchPriority={lead ? "high" : "auto"}
+          onError={e => {e.currentTarget.style.display = "none";}}
+        />
+      )
+    ) : null}
     {!story.image_url && <span>NEWSBLOOM BD</span>}
   </div>;
 }
