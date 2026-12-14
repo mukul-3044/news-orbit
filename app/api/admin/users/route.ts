@@ -101,56 +101,40 @@ export async function GET(request: Request) {
     if ("response" in context) return context.response;
 
     const { admin } = context;
-    const authUsers = [];
-
-    for (let page = 1; page <= 10; page++) {
-      const { data, error } = await admin.auth.admin.listUsers({
-        page,
-        perPage: 100
-      });
-
-      if (error) throw error;
-
-      authUsers.push(...data.users);
-      if (data.users.length < 100) break;
-    }
-
-    const ids = authUsers.map(user => user.id);
-
-    if (!ids.length) {
-      return NextResponse.json({ users: [] });
-    }
 
     const { data: profiles, error } = await admin
       .from("profiles")
-      .select("id,full_name,role")
-      .in("id", ids);
+      .select("id,full_name,role");
 
     if (error) throw error;
 
-    const profileMap = new Map(
-      (profiles || []).map(profile => [profile.id, profile])
+    const users = await Promise.all(
+      (profiles || []).map(async profile => {
+        const { data, error } =
+          await admin.auth.admin.getUserById(profile.id);
+
+        if (error || !data.user) return null;
+
+        const user = data.user;
+
+        return {
+          id: user.id,
+          email: user.email || "",
+          full_name:
+            profile.full_name ||
+            user.user_metadata?.full_name ||
+            "",
+          role: profile.role || "journalist",
+          active:
+            !user.banned_until ||
+            Date.parse(user.banned_until) <= Date.now()
+        };
+      })
     );
 
-    const users = authUsers.map(user => {
-      const profile = profileMap.get(user.id);
-      const bannedUntil = user.banned_until;
-
-      return {
-        id: user.id,
-        email: user.email || "",
-        full_name:
-          profile?.full_name ||
-          user.user_metadata?.full_name ||
-          "",
-        role: profile?.role || "journalist",
-        active:
-          !bannedUntil ||
-          Date.parse(bannedUntil) <= Date.now()
-      };
+    return NextResponse.json({
+      users: users.filter(Boolean)
     });
-
-    return NextResponse.json({ users });
   } catch (error) {
     console.error("Admin user list error:", error);
     return NextResponse.json(
