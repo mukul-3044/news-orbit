@@ -911,7 +911,13 @@ export default function AdminPage() {
     id: string,
     status: "published" | "rejected"
   ) {
-    if (!supabase || !canManage) return;
+    if (!supabase || !canManage || !user) return;
+
+    const action = status === "published" ? "Publish" : "Reject";
+
+    if (!window.confirm(`Are you sure you want to ${action} this article?`)) {
+      return;
+    }
 
     setBusy(true);
     setMessage("");
@@ -920,6 +926,7 @@ export default function AdminPage() {
       .from("stories")
       .update({
         status,
+        editor_id: user.id,
         published_at:
           status === "published"
             ? new Date().toISOString()
@@ -929,8 +936,15 @@ export default function AdminPage() {
 
     setBusy(false);
 
+    if (error) {
+      setMessage("Status update failed: " + error.message);
+      return;
+    }
+
     setMessage(
-      error ? error.message : "স্ট্যাটাস আপডেট হয়েছে।"
+      status === "published"
+        ? "Article published successfully."
+        : "Article rejected successfully."
     );
 
     await load();
@@ -2297,15 +2311,28 @@ export default function AdminPage() {
                     </button>
 
                     {story.status === "pending" && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() =>
-                          changeStatus(story.id, "published")
-                        }
-                      >
-                        Publish
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            changeStatus(story.id, "published")
+                          }
+                        >
+                          Publish
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          className="cmsDeleteBtn"
+                          onClick={() =>
+                            changeStatus(story.id, "rejected")
+                          }
+                        >
+                          Reject
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
