@@ -24,7 +24,9 @@ async function authorize(request: Request): Promise<Context> {
     };
   }
 
-  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const token = request.headers
+    .get("authorization")
+    ?.replace(/^Bearer\\s+/i, "");
 
   if (!token) {
     return {
@@ -36,6 +38,9 @@ async function authorize(request: Request): Promise<Context> {
   }
 
   const authClient = createClient(url, anon, {
+    global: {
+      headers: { Authorization: `Bearer ${token}` }
+    },
     auth: {
       persistSession: false,
       autoRefreshToken: false
@@ -53,20 +58,24 @@ async function authorize(request: Request): Promise<Context> {
     };
   }
 
-  const admin = createClient(url, secret, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false
-    }
-  });
-
-  const { data: profile, error: profileError } = await admin
+  // Verify the user's own profile using their authenticated JWT.
+  const { data: profile, error: profileError } = await authClient
     .from("profiles")
     .select("role")
     .eq("id", data.user.id)
     .maybeSingle();
 
-  if (profileError || profile?.role !== "admin") {
+  if (profileError) {
+    console.error("Admin profile verification error:", profileError.message);
+    return {
+      response: NextResponse.json(
+        { error: "Unable to verify admin profile." },
+        { status: 500 }
+      )
+    };
+  }
+
+  if (!profile || profile.role !== "admin") {
     return {
       response: NextResponse.json(
         { error: "Admin access required." },
@@ -74,6 +83,14 @@ async function authorize(request: Request): Promise<Context> {
       )
     };
   }
+
+  // Privileged client is used only after admin verification.
+  const admin = createClient(url, secret, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    }
+  });
 
   return { admin, userId: data.user.id };
 }
