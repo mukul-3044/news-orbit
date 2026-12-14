@@ -26,7 +26,7 @@ async function authorize(request: Request): Promise<Context> {
 
   const token = request.headers
     .get("authorization")
-    ?.replace(/^Bearer\\s+/i, "");
+    ?.replace(/^Bearer\s+/i, "");
 
   if (!token) {
     return {
