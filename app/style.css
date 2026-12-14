@@ -7,7 +7,7 @@
 
 /* 1. FONTS & RESET */
 
-@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Manrope:wght@500;700;800&display=swap');
+
 
 * {
   box-sizing: border-box;
@@ -20,7 +20,7 @@ html {
 body {
   margin: 0;
   color: #1b2d23;
-  font-family: 'Hind Siliguri', sans-serif;
+  font-family: var(--font-hind-siliguri), sans-serif;
   background: #fff;
 }
 
@@ -67,7 +67,7 @@ header {
   display: flex;
   gap: 13px;
   align-items: center;
-  font: 800 27px Manrope, sans-serif;
+  font: 800 27px var(--font-manrope), sans-serif;
   letter-spacing: -1px;
   color: #16452f;
 }
@@ -86,7 +86,7 @@ header {
 
 .logo small {
   display: block;
-  font: 700 9px Manrope, sans-serif;
+  font: 700 9px var(--font-manrope), sans-serif;
   letter-spacing: 2px;
   color: #7a8a80;
   margin-top: 4px;
@@ -136,7 +136,7 @@ nav a:hover {
   background: #c43b43;
   color: #fff;
   padding: 6px 12px;
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   z-index: 2;
 }
 
@@ -222,7 +222,7 @@ main {
 .eyebrow,
 section small {
   color: #218052;
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   letter-spacing: 1.5px;
 }
 
@@ -281,7 +281,7 @@ h1 {
   place-content: center;
   text-align: center;
   color: white;
-  font: 800 25px/1.2 Manrope, sans-serif;
+  font: 800 25px/1.2 var(--font-manrope), sans-serif;
   box-shadow: 0 20px 50px #16452f35;
 }
 
@@ -349,7 +349,7 @@ section#news {
   display: grid;
   place-items: center;
   color: #567561;
-  font: 800 32px Manrope, sans-serif;
+  font: 800 32px var(--font-manrope), sans-serif;
   position: relative;
   background-position: center;
   background-size: cover;
@@ -361,7 +361,7 @@ section#news {
   left: 10px;
   background: white;
   padding: 4px 8px;
-  font: 12px 'Hind Siliguri', sans-serif;
+  font: 12px var(--font-hind-siliguri), sans-serif;
 }
 
 .art1 {
@@ -454,12 +454,12 @@ footer {
 }
 
 footer h2 {
-  font: 800 25px Manrope, sans-serif;
+  font: 800 25px var(--font-manrope), sans-serif;
 }
 
 footer b {
   color: #a8cbb5;
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   letter-spacing: 2px;
 }
 
@@ -522,7 +522,7 @@ footer small {
   background: #155c3d;
   color: #fff;
   padding: 12px 18px;
-  font: 600 14px 'Hind Siliguri', sans-serif;
+  font: 600 14px var(--font-hind-siliguri), sans-serif;
   cursor: pointer;
   border-radius: 4px;
   width: max-content;
@@ -774,7 +774,7 @@ footer small {
   color: #155c3d;
   padding: 6px 12px;
   border-radius: 20px;
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   letter-spacing: 1px;
   white-space: nowrap;
 }
@@ -808,7 +808,7 @@ footer small {
 }
 
 .cmsPreviewHeader span:first-child {
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   letter-spacing: 1.5px;
   color: #b9d8c4;
 }
@@ -819,7 +819,7 @@ footer small {
 }
 
 .cmsLiveDot {
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   color: #a7e4bb;
   white-space: nowrap;
 }
@@ -841,12 +841,12 @@ footer small {
 }
 
 .cmsPreviewBrand b {
-  font: 800 18px Manrope, sans-serif;
+  font: 800 18px var(--font-manrope), sans-serif;
   color: #155c3d;
 }
 
 .cmsPreviewBrand small {
-  font: 700 8px Manrope, sans-serif;
+  font: 700 8px var(--font-manrope), sans-serif;
   letter-spacing: 1.5px;
   color: #819087;
 }
@@ -867,7 +867,7 @@ footer small {
   background: #c43b43;
   color: white;
   padding: 5px 10px;
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   margin: 8px 0;
 }
 
@@ -880,7 +880,7 @@ footer small {
 
 .cmsPreviewEnglish {
   color: #718077;
-  font: 14px Manrope, sans-serif;
+  font: 14px var(--font-manrope), sans-serif;
   line-height: 1.7;
   margin: 12px 0;
 }
@@ -915,7 +915,7 @@ footer small {
 }
 
 .cmsPreviewImagePlaceholder span {
-  font: 800 23px Manrope, sans-serif;
+  font: 800 23px var(--font-manrope), sans-serif;
 }
 
 .cmsPreviewImagePlaceholder small {
@@ -945,7 +945,7 @@ footer small {
   border-top: 1px solid #e4ebe5;
   margin-top: 25px;
   padding-top: 16px;
-  font: 700 9px Manrope, sans-serif;
+  font: 700 9px var(--font-manrope), sans-serif;
   color: #155c3d;
   letter-spacing: .5px;
 }
@@ -980,7 +980,7 @@ footer small {
 
 .article-brand {
   color: #176044;
-  font-family: Manrope, sans-serif;
+  font-family: var(--font-manrope), sans-serif;
   font-size: 14px;
   font-weight: 700;
   margin-bottom: 16px;
@@ -996,7 +996,7 @@ footer small {
 }
 
 .article-header h1 {
-  font-family: 'Hind Siliguri', sans-serif;
+  font-family: var(--font-hind-siliguri), sans-serif;
   font-size: clamp(30px, 5vw, 46px);
   line-height: 1.45;
   font-weight: 700;
@@ -1045,7 +1045,7 @@ footer small {
   place-items: center;
   background: linear-gradient(135deg, #e9f1e9, #d2e4d7);
   color: #155c3d;
-  font: 800 32px Manrope, sans-serif;
+  font: 800 32px var(--font-manrope), sans-serif;
   margin: 30px 0 35px;
 }
 
@@ -1066,7 +1066,7 @@ footer small {
   padding: 0 !important;
   margin: 25px 0 0 !important;
   max-width: 100%;
-  font-family: 'Hind Siliguri', sans-serif;
+  font-family: var(--font-hind-siliguri), sans-serif;
   font-size: 19px;
   line-height: 2.1;
   color: #293b32;
@@ -1373,7 +1373,7 @@ footer small {
 
 .archive-heading > small {
   color: #218052;
-  font: 700 10px Manrope, sans-serif;
+  font: 700 10px var(--font-manrope), sans-serif;
   letter-spacing: 1.5px;
 }
 
@@ -1490,7 +1490,7 @@ footer small {
   place-items: center;
   background: #e9f1e9;
   color: #155c3d;
-  font: 800 17px Manrope, sans-serif;
+  font: 800 17px var(--font-manrope), sans-serif;
 }
 
 .archive-item-content {

@@ -1,5 +1,22 @@
 import type { Metadata, Viewport } from "next";
 import "./style.css";
+import { Hind_Siliguri, Manrope } from "next/font/google";
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-hind-siliguri",
+  preload: false,
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "700", "800"],
+  display: "swap",
+  variable: "--font-manrope",
+  preload: false,
+});
 import Script from "next/script";
 import { LanguageProvider } from "./LanguageProvider";
 
@@ -78,7 +95,7 @@ export default function Layout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="bn">
+    <html lang="bn" className={`${hindSiliguri.variable} ${manrope.variable}`}>
       <body>
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-G0G037KTLL"

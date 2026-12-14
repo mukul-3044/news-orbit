@@ -121,7 +121,7 @@ function Picture({story, lang, lead = false}: {story: Story; lang: Language; lea
             ? "(max-width: 768px) 100vw, 720px"
             : "(max-width: 768px) 50vw, 360px"}
           priority={lead}
-          quality={75}
+          quality={65}
           onError={e => {e.currentTarget.style.display = "none";}}
         />
       ) : (
