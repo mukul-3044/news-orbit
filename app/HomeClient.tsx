@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import ArticleLink from "./ArticleLink";
+import PublicAdBanner from "./ads/PublicAdBanner";
+import type { PublicAds } from "@/lib/ad-types";
 import { useLanguage } from "./LanguageProvider";
 import styles from "./homepage.module.css";
 import { useEffect, useState } from "react";
@@ -149,9 +151,11 @@ function NewsCard({story, lang}: {story: Story; lang: Language}) {
 export default function Home({
   initialStories,
   initialError = "",
+  initialAds = {},
 }: {
   initialStories: Story[];
   initialError?: string;
+  initialAds?: PublicAds;
 }) {
   const stories = initialStories;
 
@@ -337,19 +341,24 @@ export default function Home({
       <section className={styles.breaking} aria-label={t("ব্রেকিং নিউজ", "Breaking news")}><b>{t("ব্রেকিং নিউজ", "BREAKING")}</b><div className={styles.ticker}>
         {breaking.length ? <div className={styles.track}>{[0,1].map(copy => <div className={styles.tickerGroup} key={copy} aria-hidden={copy === 1}>{breaking.map(story => <ArticleLink story={story} language={lang} key={story.id} tabIndex={copy === 1 ? -1 : undefined}>{titleOf(story,lang)}</ArticleLink>)}</div>)}</div> : <span>{t("সর্বশেষ সংবাদ ও গুরুত্বপূর্ণ আপডেট", "Latest news and important updates")}</span>}
       </div></section>
+      <PublicAdBanner ad={initialAds.homepage_top} language={lang} />
       {error && <p role="alert" className={styles.notice}>{t("সংবাদ লোড করা যায়নি: ", "Unable to load news: ")}{error}</p>}
       {loading && <p role="status" className={styles.notice}>{t("সংবাদ লোড হচ্ছে…", "Loading news…")}</p>}
       {!loading && !error && !stories.length && <p className={styles.notice}>{t("এখনো কোনো প্রকাশিত সংবাদ নেই।", "No published articles yet.")}</p>}
       {featured && <section className={styles.hero} aria-label={t("প্রধান সংবাদ", "Top stories")}>
         <article className={styles.lead}><ArticleLink story={featured} language={lang}><Picture story={featured} lang={lang} lead/><div className={styles.leadText}><span className={styles.leadTag}>{labelOf(featured.category,lang)}</span><h1>{titleOf(featured,lang)}</h1>{excerptOf(featured,lang) && <p>{excerptOf(featured,lang)}</p>}<time dateTime={featured.published_at || featured.created_at}>{formatDate(featured.published_at || featured.created_at,lang)}</time></div></ArticleLink></article>
         <div className={styles.support}>{stories.slice(1,5).map(story => <article key={story.id}><ArticleLink story={story} language={lang}><Picture story={story} lang={lang}/><div><span>{labelOf(story.category,lang)}</span><h2>{titleOf(story,lang)}</h2><time dateTime={story.published_at || story.created_at}>{formatDate(story.published_at || story.created_at,lang)}</time></div></ArticleLink></article>)}</div>
+        <div className={styles.heroRail}>
         <aside className={styles.brief}><h2>{t("সংবাদ সংক্ষেপ", "News briefing")}</h2><ol>{stories.slice(5,10).map(story => <li key={story.id}><ArticleLink story={story} language={lang}>{titleOf(story,lang)}</ArticleLink></li>)}</ol>{stories.length <= 5 && <p>{t("আরও সংবাদ শিগগিরই", "More stories coming soon")}</p>}<Link className={styles.more} href="/archive">{t("সব সংবাদ", "All news")} →</Link></aside>
+          <PublicAdBanner ad={initialAds.homepage_sidebar} language={lang} />
+        </div>
       </section>}
       <section id="news" className={styles.section}><div className={styles.sectionHead}><h2>{t("সর্বশেষ সংবাদ", "Latest news")}</h2><Link href="/archive">{t("সব দেখুন", "View all")} →</Link></div>
         <div className={styles.filters} aria-label={t("বিভাগ নির্বাচন", "Filter by category")}><button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{t("সব", "All")}</button>{cats.map(c => <button key={c.slug} type="button" aria-pressed={filter === c.slug} onClick={() => setFilter(c.slug)}>{t(c.label,labelOf(c.slug,"en"))}</button>)}</div>
         <div className={styles.grid}>{filtered.slice(0,8).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div>
         {!loading && !error && filter !== "all" && !filtered.length && <p className={styles.notice}>{t("এই বিভাগে সাম্প্রতিক সংবাদ নেই।", "No recent stories in this category.")}</p>}
       </section>
+      {stories.length > 0 && <PublicAdBanner ad={initialAds.homepage_feed} language={lang} />}
 
       {(popular.today.length > 0 ||
         popular.week.length > 0 ||

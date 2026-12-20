@@ -358,7 +358,7 @@ export default function AdvertisementManagement() {
         <div><span>প্রস্তুত বা নির্ধারিত*</span><strong>{loading ? "—" : rows.filter(c => c.status === "active" && scheduleLabel(c) !== "মেয়াদ শেষ").length}</strong></div>
         <div><span>খসড়া / স্থগিত*</span><strong>{loading ? "—" : rows.filter(c => c.status === "draft" || c.status === "paused").length}</strong></div>
       </div>
-      <p className={styles.note}>*সর্বশেষ সর্বোচ্চ ২০০টি Campaign-এর হিসাবে। Phase 9.2-এ Campaign ও banner প্রস্তুত করা যায়; পাঠকের কাছে বিজ্ঞাপন প্রদর্শন পরবর্তী ধাপে যুক্ত হবে।</p>
+      <p className={styles.note}>*সর্বশেষ সর্বোচ্চ ২০০টি Campaign-এর হিসাবে। Homepage placement-এর সক্রিয়, সময়সূচির মধ্যে থাকা Campaign প্রকাশিত হয়। Article placement পরবর্তী ধাপে যুক্ত হবে।</p>
       {loadError && <p className={styles.error} role="alert">Campaign ডেটা লোড হয়নি: {loadError}। Supabase-এ Advertisement ও Banner migration চালানো হয়েছে কি না যাচাই করুন।</p>}
       {actionError && <p className={styles.error} role="alert">{actionError}</p>}
       {notice && <p className="cmsMessage" role="status">{notice}</p>}

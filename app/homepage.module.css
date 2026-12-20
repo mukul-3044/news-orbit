@@ -334,3 +334,10 @@
     line-height: 1.5;
   }
 }
+
+/* Keep the original hero grid shape when the optional sidebar advertisement is absent. */
+.heroRail { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.heroRail > .brief { flex: 1 1 auto; }
+@media (max-width: 1100px) {
+  .heroRail { grid-column: 1 / -1; }
+}

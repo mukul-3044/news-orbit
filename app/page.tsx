@@ -1,4 +1,5 @@
 import HomeClient from "./HomeClient";
+import { getPublicAds } from "@/lib/public-ads";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,8 @@ export default async function HomePage() {
       throw new Error("Supabase connection পাওয়া যায়নি।");
     }
 
+    const adsPromise = getPublicAds(["homepage_top", "homepage_feed", "homepage_sidebar"]);
+
     const { data, error } = await supabase
       .from("stories")
       .select(
@@ -41,7 +44,7 @@ export default async function HomePage() {
 
     if (error) throw error;
 
-    return <HomeClient initialStories={(data || []) as Story[]} />;
+    return <HomeClient initialStories={(data || []) as Story[]} initialAds={await adsPromise} />;
   } catch (error) {
     const message =
       error && typeof error === "object" && "message" in error
