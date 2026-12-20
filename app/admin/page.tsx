@@ -10,6 +10,7 @@ import {
 
 import { getSupabase } from "@/lib/supabase-browser";
 import EditorialAuditLog from "./EditorialAuditLog";
+import AdvertisementManagement from "./AdvertisementManagement";
 import UserRoleManagement from "./UserRoleManagement";
 import { translateToEnglish } from "@/lib/free-translate";
 
@@ -1087,6 +1088,7 @@ export default function AdminPage() {
       {/* EDITORIAL AUDIT LOG */}
       {profile?.role === "admin" && <UserRoleManagement />}
       {profile?.role === "admin" && <EditorialAuditLog />}
+      {profile?.role === "admin" && <AdvertisementManagement key={user.id} />}
 
       {/* ADMIN ANALYTICS */}
 
