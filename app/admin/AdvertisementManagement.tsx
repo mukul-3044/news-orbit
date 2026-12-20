@@ -27,6 +27,7 @@ type Campaign = {
   placement: Placement;
   status: Status;
   image_url: string | null;
+  mobile_image_url: string | null;
   target_url: string | null;
   alt_text: string;
   starts_at: string | null;
@@ -41,6 +42,7 @@ type CampaignForm = {
   placement: Placement;
   status: Status;
   image_url: string;
+  mobile_image_url: string;
   target_url: string;
   alt_text: string;
   starts_at: string;
@@ -53,6 +55,7 @@ const blank: CampaignForm = {
   placement: "homepage_top",
   status: "draft",
   image_url: "",
+  mobile_image_url: "",
   target_url: "",
   alt_text: "",
   starts_at: "",
@@ -60,8 +63,56 @@ const blank: CampaignForm = {
   priority: "0",
 };
 const fields =
-  "id,name,advertiser_name,placement,status,image_url,target_url,alt_text,starts_at,ends_at,priority,created_at,updated_at";
+  "id,name,advertiser_name,placement,status,image_url,mobile_image_url,target_url,alt_text,starts_at,ends_at,priority,created_at,updated_at";
 const tz = "Asia/Dhaka";
+const bannerBucket = "nb-ad-banners";
+const maxBannerBytes = 2 * 1024 * 1024;
+type Variant = "desktop" | "mobile";
+type BannerPreview = { desktop: string; mobile: string; alt: string };
+const sizes: Record<Placement, { desktop: string; mobile: string }> = {
+  homepage_top: { desktop: "970 × 250 বা 728 × 90", mobile: "320 × 100" },
+  homepage_feed: { desktop: "728 × 90", mobile: "300 × 250" },
+  homepage_sidebar: { desktop: "300 × 250", mobile: "300 × 250" },
+  article_top: { desktop: "728 × 90", mobile: "320 × 100" },
+  article_inline: { desktop: "728 × 90", mobile: "300 × 250" },
+  article_bottom: { desktop: "728 × 90", mobile: "300 × 250" },
+};
+
+async function validateImage(file: File) {
+  const allowed: Record<string, string> = {
+    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
+  };
+  const ext = allowed[file.type];
+  if (!ext || file.size === 0 || file.size > maxBannerBytes) {
+    throw new Error("শুধু JPG, PNG অথবা WebP, সর্বোচ্চ 2 MB।");
+  }
+  const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const signature =
+    ext === "jpg" ? b[0] === 255 && b[1] === 216 && b[2] === 255 :
+    ext === "png" ? [137, 80, 78, 71, 13, 10, 26, 10].every((value, i) => b[i] === value) :
+    b.length >= 12 && String.fromCharCode(...Array.from(b.slice(0, 4))) === "RIFF" &&
+      String.fromCharCode(...Array.from(b.slice(8, 12))) === "WEBP";
+  if (!signature) throw new Error("ফাইলের প্রকৃত image format সঠিক নয়।");
+  let bitmap: ImageBitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw new Error("ছবিটি খোলা যাচ্ছে না। অন্য একটি ছবি ব্যবহার করুন।"); }
+  try {
+    if (bitmap.width < 1 || bitmap.height < 1 || bitmap.width > 4096 || bitmap.height > 4096) {
+      throw new Error("ছবির প্রতিটি dimension সর্বোচ্চ 4096 px হতে হবে।");
+    }
+    return { ext, width: bitmap.width, height: bitmap.height };
+  } finally { bitmap.close(); }
+}
+
+function PreviewImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  return failed ? <p className={styles.error} role="status">ছবিটি লোড হয়নি; URL এবং ফাইল যাচাই করুন।</p> : (
+    // An explicit admin preview; remote URLs are not fetched while typing.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className={styles.previewImage} src={src} alt={alt || "বিজ্ঞাপনের প্রিভিউ"}
+      referrerPolicy="no-referrer" decoding="async" onError={() => setFailed(true)} />
+  );
+}
 
 function errorText(error: unknown) {
   return error && typeof error === "object" && "message" in error
@@ -122,6 +173,8 @@ export default function AdvertisementManagement() {
   const [filter, setFilter] = useState<Status | "all">("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState<Variant | null>(null);
+  const [preview, setPreview] = useState<BannerPreview | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
@@ -154,17 +207,23 @@ export default function AdvertisementManagement() {
 
   function change<K extends keyof CampaignForm>(key: K, value: CampaignForm[K]) {
     setForm(previous => ({ ...previous, [key]: value }));
+    if (key === "image_url" || key === "mobile_image_url" || key === "alt_text") {
+      setPreview(null);
+    }
   }
   function reset() {
     setForm({ ...blank });
+    setPreview(null);
     setEditId(null);
     setActionError("");
   }
   function edit(c: Campaign) {
+    setPreview(null);
     setEditId(c.id);
     setForm({
       name: c.name, advertiser_name: c.advertiser_name, placement: c.placement,
-      status: c.status, image_url: c.image_url || "", target_url: c.target_url || "",
+      status: c.status, image_url: c.image_url || "",
+      mobile_image_url: c.mobile_image_url || "", target_url: c.target_url || "",
       alt_text: c.alt_text, starts_at: toDhakaInput(c.starts_at),
       ends_at: toDhakaInput(c.ends_at), priority: String(c.priority),
     });
@@ -173,9 +232,49 @@ export default function AdvertisementManagement() {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+  async function uploadBanner(file: File, variant: Variant) {
+    if (saving || loading || uploading || loadError) return;
+    setUploading(variant);
+    setActionError("");
+    setNotice("");
+    try {
+      const supabase = getSupabase();
+      if (!supabase) throw new Error("Supabase সংযোগ পাওয়া যায়নি।");
+      const { ext, width, height } = await validateImage(file);
+      const path = "creatives/" + crypto.randomUUID() + "-" + variant + "." + ext;
+      const { error } = await supabase.storage.from(bannerBucket).upload(path, file, {
+        cacheControl: "31536000", upsert: false, contentType: file.type,
+      });
+      if (error) throw error;
+      const { data } = supabase.storage.from(bannerBucket).getPublicUrl(path);
+      const url = normalizeUrl(data.publicUrl, "Banner image");
+      if (!url) throw new Error("Banner image URL পাওয়া যায়নি।");
+      change(variant === "desktop" ? "image_url" : "mobile_image_url", url);
+      setNotice((variant === "desktop" ? "Desktop" : "Mobile") +
+        " banner আপলোড হয়েছে (" + width + " × " + height + " px)। Campaign সংরক্ষণ করুন।");
+    } catch (e) {
+      setActionError(errorText(e));
+    } finally {
+      setUploading(null);
+    }
+  }
+
+  function showPreview() {
+    setActionError("");
+    setPreview(null);
+    try {
+      const desktop = normalizeUrl(form.image_url, "Desktop banner");
+      const mobile = normalizeUrl(form.mobile_image_url, "Mobile banner");
+      if (!desktop) throw new Error("Desktop banner upload করুন অথবা HTTPS URL দিন।");
+      setPreview({ desktop, mobile: mobile || desktop, alt: form.alt_text.trim() });
+    } catch (e) {
+      setActionError(errorText(e));
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || loading || loadError) return;
+    if (saving || loading || uploading || loadError) return;
     setActionError("");
     setNotice("");
     setSaving(true);
@@ -186,6 +285,7 @@ export default function AdvertisementManagement() {
       const advertiser = form.advertiser_name.trim();
       if (!name || !advertiser || name.length > 120 || advertiser.length > 120) throw new Error("Campaign এবং advertiser-এর নাম প্রয়োজন।");
       const imageUrl = normalizeUrl(form.image_url, "Banner image");
+      const mobileImageUrl = normalizeUrl(form.mobile_image_url, "Mobile banner");
       const targetUrl = normalizeUrl(form.target_url, "Destination");
       const alt = form.alt_text.trim();
       if (form.status === "active" && (!imageUrl || !targetUrl || !alt)) {
@@ -199,7 +299,7 @@ export default function AdvertisementManagement() {
 
       const payload = {
         name, advertiser_name: advertiser, placement: form.placement, status: form.status,
-        image_url: imageUrl, target_url: targetUrl, alt_text: alt, starts_at: start, ends_at: end, priority,
+        image_url: imageUrl, mobile_image_url: mobileImageUrl, target_url: targetUrl, alt_text: alt, starts_at: start, ends_at: end, priority,
       };
       const request = editId
         ? supabase.from("ad_campaigns").update(payload).eq("id", editId)
@@ -217,7 +317,7 @@ export default function AdvertisementManagement() {
   }
 
   async function updateStatus(c: Campaign, status: "paused" | "archived") {
-    if (saving || loading || loadError) return;
+    if (saving || loading || uploading || loadError) return;
     if (status === "archived" && !window.confirm("Campaign আর্কাইভ করতে চান? পরে Edit থেকে আবার চালু করা যাবে।")) return;
     setSaving(true);
     setActionError("");
@@ -242,7 +342,7 @@ export default function AdvertisementManagement() {
     (filter === "all" || c.status === filter) &&
     (!query || (c.name + " " + c.advertiser_name).toLocaleLowerCase().includes(query))
   );
-  const disabled = saving || loading || !!loadError;
+  const disabled = saving || loading || !!uploading || !!loadError;
 
   return (
     <section className={"cmsPanel " + styles.panel} id="advertisements">
@@ -258,8 +358,8 @@ export default function AdvertisementManagement() {
         <div><span>প্রস্তুত বা নির্ধারিত*</span><strong>{loading ? "—" : rows.filter(c => c.status === "active" && scheduleLabel(c) !== "মেয়াদ শেষ").length}</strong></div>
         <div><span>খসড়া / স্থগিত*</span><strong>{loading ? "—" : rows.filter(c => c.status === "draft" || c.status === "paused").length}</strong></div>
       </div>
-      <p className={styles.note}>*সর্বশেষ সর্বোচ্চ ২০০টি Campaign-এর হিসাবে। Phase 10.1-এ শুধু ব্যবস্থাপনা; পাঠকের কাছে বিজ্ঞাপন প্রদর্শন পরবর্তী ধাপে যুক্ত হবে।</p>
-      {loadError && <p className={styles.error} role="alert">Campaign ডেটা লোড হয়নি: {loadError}। Supabase-এ Phase 10.1 migration চালানো হয়েছে কি না যাচাই করুন।</p>}
+      <p className={styles.note}>*সর্বশেষ সর্বোচ্চ ২০০টি Campaign-এর হিসাবে। Phase 9.2-এ Campaign ও banner প্রস্তুত করা যায়; পাঠকের কাছে বিজ্ঞাপন প্রদর্শন পরবর্তী ধাপে যুক্ত হবে।</p>
+      {loadError && <p className={styles.error} role="alert">Campaign ডেটা লোড হয়নি: {loadError}। Supabase-এ Advertisement ও Banner migration চালানো হয়েছে কি না যাচাই করুন।</p>}
       {actionError && <p className={styles.error} role="alert">{actionError}</p>}
       {notice && <p className="cmsMessage" role="status">{notice}</p>}
 
@@ -274,7 +374,47 @@ export default function AdvertisementManagement() {
           <label>অবস্থা<select value={form.status} onChange={e => change("status", e.target.value as Status)}>
             {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
           </select></label>
-          <label className={styles.wide}>Banner image URL<input type="url" maxLength={2048} placeholder="https://..." value={form.image_url} onChange={e => change("image_url", e.target.value)} required={form.status === "active"} /></label>
+          <div className={styles.creative}>
+            <h4>Desktop banner</h4>
+            <p className={styles.note}>প্রস্তাবিত মাপ: {sizes[form.placement].desktop} px</p>
+            <label>ছবি আপলোড (JPG / PNG / WebP)
+              <input type="file" accept="image/jpeg,image/png,image/webp"
+                onChange={e => {
+                  const file = e.currentTarget.files?.[0];
+                  e.currentTarget.value = "";
+                  if (file) void uploadBanner(file, "desktop");
+                }} />
+            </label>
+            <label>অথবা HTTPS image URL
+              <input type="url" maxLength={2048} placeholder="https://..." value={form.image_url}
+                onChange={e => change("image_url", e.target.value)} required={form.status === "active"} />
+            </label>
+          </div>
+          <div className={styles.creative}>
+            <h4>Mobile banner (ঐচ্ছিক)</h4>
+            <p className={styles.note}>প্রস্তাবিত মাপ: {sizes[form.placement].mobile} px</p>
+            <label>ছবি আপলোড (JPG / PNG / WebP)
+              <input type="file" accept="image/jpeg,image/png,image/webp"
+                onChange={e => {
+                  const file = e.currentTarget.files?.[0];
+                  e.currentTarget.value = "";
+                  if (file) void uploadBanner(file, "mobile");
+                }} />
+            </label>
+            <label>অথবা HTTPS image URL
+              <input type="url" maxLength={2048} placeholder="https://..." value={form.mobile_image_url}
+                onChange={e => change("mobile_image_url", e.target.value)} />
+            </label>
+          </div>
+          <div className={styles.wide}>
+            <p className={styles.note}>প্রতিটি ছবি সর্বোচ্চ 2 MB। Mobile banner না দিলে desktop banner ব্যবহৃত হবে। আপলোড করা ছবির public URL থাকে; গোপন ছবি আপলোড করবেন না।</p>
+            {uploading && <p role="status">{uploading === "desktop" ? "Desktop" : "Mobile"} banner আপলোড হচ্ছে...</p>}
+            <button type="button" className="secondaryBtn" onClick={showPreview} disabled={disabled}>Preview banner</button>
+            {preview && <div className={styles.previews}>
+              <div className={styles.previewDesktop}><h4>Desktop preview</h4><div className={styles.previewFrame}><span>বিজ্ঞাপন</span><PreviewImage key={preview.desktop} src={preview.desktop} alt={preview.alt} /></div></div>
+              <div className={styles.previewMobile}><h4>Mobile preview</h4><div className={styles.previewFrame}><span>বিজ্ঞাপন</span><PreviewImage key={preview.mobile} src={preview.mobile} alt={preview.alt} /></div></div>
+            </div>}
+          </div>
           <label className={styles.wide}>Destination URL<input type="url" maxLength={2048} placeholder="https://..." value={form.target_url} onChange={e => change("target_url", e.target.value)} required={form.status === "active"} /></label>
           <label className={styles.wide}>ছবির বিকল্প বর্ণনা (Alt text)<input maxLength={160} value={form.alt_text} onChange={e => change("alt_text", e.target.value)} required={form.status === "active"} /></label>
           <label>শুরুর সময় (বাংলাদেশ)<input type="datetime-local" value={form.starts_at} onChange={e => change("starts_at", e.target.value)} /></label>
@@ -307,7 +447,7 @@ export default function AdvertisementManagement() {
             <thead><tr><th>Campaign</th><th>Placement</th><th>অবস্থা</th><th>সময়সূচি</th><th>Priority</th><th>Actions</th></tr></thead>
             <tbody>{visible.map(c => (
               <tr key={c.id}>
-                <td><strong>{c.name}</strong><small>{c.advertiser_name}</small></td>
+                <td><strong>{c.name}</strong><small>{c.advertiser_name}</small><small>{c.image_url ? (c.mobile_image_url ? "Desktop + Mobile creative" : "Desktop creative") : "Creative যোগ করা হয়নি"}</small></td>
                 <td>{placements[c.placement]}</td>
                 <td><span className={styles.status} data-status={c.status}>{scheduleLabel(c)}</span></td>
                 <td><small>শুরু: {displayDate(c.starts_at)}</small><small>শেষ: {displayDate(c.ends_at)}</small></td>
