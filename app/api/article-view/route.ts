@@ -1,109 +1,43 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { adEventSecret } from "@/lib/ad-event-ticket";
+import { verifyViewTicket } from "@/lib/article-view-ticket";
+import { readBoundedJson } from "@/lib/bounded-json";
 
-const allowedSources = [
-  "facebook",
-  "whatsapp",
-  "google",
-  "direct",
-  "other",
-] as const;
+export const runtime = "nodejs";
+const allowedSources = ["facebook", "whatsapp", "google", "direct", "other"] as const;
 
 export async function POST(request: Request) {
+  if (request.headers.get("sec-fetch-site") === "cross-site")
+    return NextResponse.json({ error: "Cross-site event rejected" }, { status: 403 });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secret = adEventSecret();
+  if (!url || !secret) return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
+
+  let payload: unknown;
+  try { payload = await readBoundedJson(request, 4096); }
+  catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
+  if (!payload || typeof payload !== "object")
+    return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+  const { token, source = "direct" } = payload as Record<string, unknown>;
+  const ticket = verifyViewTicket(token);
+  if (!ticket || typeof source !== "string" || !(allowedSources as readonly string[]).includes(source))
+    return NextResponse.json({ error: "Invalid or expired view ticket" }, { status: 400 });
+
   try {
-    const body = await request.json();
-
-    const slug = body?.slug;
-    const source = body?.source === undefined
-      ? "direct"
-      : body.source;
-
-    if (
-      typeof slug !== "string" ||
-      !slug.trim() ||
-      slug.length > 300
-    ) {
-      return NextResponse.json(
-        { error: "Invalid article slug" },
-        { status: 400 }
-      );
-    }
-
-    if (
-      typeof source !== "string" ||
-      !(allowedSources as readonly string[]).includes(source)
-    ) {
-      return NextResponse.json(
-        { error: "Invalid referral source" },
-        { status: 400 }
-      );
-    }
-
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const secretKey = process.env.SUPABASE_SECRET_KEY;
-
-    const supabase = url && secretKey
-      ? createClient(url, secretKey, {
-          auth: {
-            persistSession: false,
-            autoRefreshToken: false,
-          },
-        })
-      : null;
-
-    if (!supabase) {
-      return NextResponse.json(
-        { error: "Database unavailable" },
-        { status: 503 }
-      );
-    }
-
-    // Preserve existing article view tracking.
-    const { error: viewError } = await supabase.rpc(
-      "increment_story_view",
-      { p_slug: slug.trim() }
-    );
-
-    if (viewError) {
-      console.error("Article view tracking error:", viewError.message);
-
-      return NextResponse.json(
-        { error: "View tracking failed" },
-        { status: 500 }
-      );
-    }
-
-    // Record referral separately.
-    const { error: referralError } = await supabase.rpc(
-      "increment_story_referral",
-      {
-        p_slug: slug.trim(),
-        p_source: source,
-      }
-    );
-
-    if (referralError) {
-      console.error(
-        "Referral tracking error:",
-        referralError.message
-      );
-
-      // Do not retry the article view and count it twice.
-      return NextResponse.json({
-        success: true,
-        referralTracked: false,
-      });
-    }
-
-    return NextResponse.json({
-      success: true,
-      referralTracked: true,
+    const supabase = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { error } = await supabase.rpc("nb_record_article_view", {
+      p_event_id: ticket.id,
+      p_slug: ticket.slug,
+      p_source: source,
+      p_expires_at: new Date(ticket.exp).toISOString(),
     });
-
+    if (error) {
+      console.error("Article tracking failed:", error.code);
+      return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
+    }
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch {
-    return NextResponse.json(
-      { error: "Invalid request" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
   }
 }

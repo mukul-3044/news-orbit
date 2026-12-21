@@ -299,6 +299,7 @@ export default async function AuthorPage(
           <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
           <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
           <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+          <Link href="/privacy"><LocalText bn="গোপনীয়তা নীতি" en="Privacy Policy" /></Link>
         </div>
       </footer>
 

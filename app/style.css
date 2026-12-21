@@ -3155,3 +3155,6 @@ footer small {
 }
 .nb-sponsor-editor h3 { margin: 0; color: #704600; }
 .nb-sponsor-editor small { color: #654719; line-height: 1.6; }
+
+.nb-privacy-section { margin-top: 24px; }
+.nb-privacy-section h2 { font-size: 1.2rem; margin: 0 0 6px; }

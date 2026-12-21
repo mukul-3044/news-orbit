@@ -21,6 +21,8 @@ import Script from "next/script";
 import { LanguageProvider } from "./LanguageProvider";
 
 const siteUrl = "https://www.newsbloombd.com";
+const configuredGaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-G0G037KTLL";
+const gaId = /^G-[A-Z0-9]+$/.test(configuredGaId) ? configuredGaId : null;
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -95,8 +97,9 @@ export default function Layout({
   return (
     <html lang="bn" className={`${hindSiliguri.variable} ${manrope.variable}`}>
       <body>
+        {gaId && <>
         <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-G0G037KTLL"
+          src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
           strategy="afterInteractive"
         />
         <Script id="google-analytics" strategy="afterInteractive">
@@ -104,9 +107,10 @@ export default function Layout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){window.dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', 'G-G0G037KTLL');
+            gtag('config', ${JSON.stringify(gaId)});
           `}
         </Script>
+        </>}
         <LanguageProvider>
           {children}
         </LanguageProvider>

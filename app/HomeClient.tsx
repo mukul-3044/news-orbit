@@ -437,6 +437,7 @@ export default function Home({
       <Link href="/about">{t("আমাদের সম্পর্কে", "About Us")}</Link>
       <Link href="/contact">{t("যোগাযোগ", "Contact")}</Link>
       <Link href="/editorial-policy">{t("সম্পাদকীয় নীতিমালা", "Editorial Policy")}</Link>
+      <Link href="/privacy">{t("গোপনীয়তা নীতি", "Privacy Policy")}</Link>
     </div></footer>
   </div>;
 }

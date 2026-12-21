@@ -1,32 +1,47 @@
-# NEWS ORBIT — Free Starter
-স্লোগান: SEE BEYOND THE HEADLINES.
+# NEWSBLOOM BD
+**See Beyond the Headlines**
 
-## এই প্যাকেজে
-- Responsive বাংলা-প্রধান নিউজ হোমপেজ
-- জাতীয়, আন্তর্জাতিক, কৃষি, মৎস্য, প্রাণিসম্পদ, ব্যবসা, খেলাধুলা, বিনোদন, আবহাওয়া ও প্রযুক্তি বিভাগ
-- নিউজ কার্ড, Breaking News, Weather panel
-- Supabase-এর প্রাথমিক database schema
-- Demo content (বাস্তব সংবাদ নয়)
+বাংলা ও ইংরেজি অনলাইন সংবাদমাধ্যম এবং editorial CMS। Next.js App Router, React, TypeScript, Supabase ও Vercel ব্যবহার করে তৈরি।
+
+## প্রধান সুবিধা
+- Responsive homepage, বিভাগভিত্তিক সংবাদ, archive ও search
+- বাংলা/ইংরেজি article URLs, social metadata ও news sitemap
+- Admin, Editor, Journalist roles, editorial workflow, byline ও audit logs
+- Article views, referral ও newsroom analytics
+- বিজ্ঞাপন campaign, desktop/mobile banner, sponsored content ও ad measurement
 
 ## লোকালি চালানো
-Node.js 20+ ইনস্টল করে:
+Node.js 24 ব্যবহার করুন। বিদ্যমান Supabase project-এর configuration অনুযায়ী `.env.example` থেকে `.env.local` তৈরি করুন। প্রকৃত secret কখনো Git-এ commit করবেন না।
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
-`http://localhost:3000` খুলুন।
 
-## GitHub তৈরি
-1. https://github.com/signup এ গিয়ে ফ্রি অ্যাকাউন্ট খুলুন ও ইমেইল verify করুন।
-2. New repository → `news-orbit` তৈরি করুন।
-3. ZIP extract করে সব ফাইল repository-তে upload করুন।
+Browser-এ http://localhost:3000 খুলুন।
 
-## Free hosting
-1. https://vercel.com/signup এ GitHub দিয়ে sign up করুন।
-2. Add New Project থেকে `news-orbit` import করুন এবং Deploy দিন।
-3. বিনামূল্যের `*.vercel.app` ঠিকানা পাওয়া যাবে (নাম available থাকা সাপেক্ষে)।
+```bash
+node --test tests/*.test.mjs
+npm run build
+npm audit --omit=dev
+```
 
-## Full CMS-এর পরবর্তী কাজ
-এই starter হলো website foundation, সম্পূর্ণ production CMS নয়। পরবর্তী ধাপে Supabase Auth, admin/editor/journalist login, news submission ও approval workflow, secure role management, image upload, search, sitemap, SEO, audit log, backup ও security testing যুক্ত করতে হবে। Supabase-এ `supabase/schema.sql` চালানোর আগে schema বুঝে নিন। কোনো service-role key public বা GitHub-এ দেবেন না। Free-tier usage limits ও platform policies প্রযোজ্য।
+## Supabase
+বিদ্যমান production Supabase project-এ নতুন migration নির্দিষ্ট ক্রমে apply করুন। পুরোনো migration বা schema.sql দিয়ে চলমান database পুনরায় তৈরি করবেন না। `supabase/schema.sql` প্রাথমিক historical schema; সম্পূর্ণ বর্তমান CMS-এর baseline নয়। Live schema backup, data backup ও storage backup আলাদা নিরাপদ স্থানে রাখুন।
 
-নমুনা সংবাদগুলো যাচাই করা বাস্তব খবর নয়—প্রকাশের আগে নিজস্ব যাচাইকৃত সংবাদ দিয়ে প্রতিস্থাপন করুন।
+বর্তমান RPC এবং schema-তে পুরোনো internal SQL function নাম থাকতে পারে। সেগুলো ইচ্ছাকৃতভাবে রাখা হয়েছে যাতে পূর্ববর্তী migrations ও RLS না ভাঙে।
+
+## Vercel deployment
+বিদ্যমান GitHub repository ও Vercel project-কে অক্ষত রেখে production branch deploy করুন। Preview build ও live production একই Supabase project ব্যবহার করলে test data চিহ্নিত করে রাখুন। Environment variables সঠিক project-এর সঙ্গে মিলিয়ে নিন।
+
+Public contact email প্রকাশের আগে `NEXT_PUBLIC_CONTACT_EMAIL` সেট করুন। Google Analytics প্রয়োজন না হলে `NEXT_PUBLIC_GA_MEASUREMENT_ID=disabled` সেট করুন। Privacy text ও tracking preferences প্রকাশের আগে মালিক যাচাই করবেন।
+
+## Release checks
+- Database migration, Supabase RLS এবং role tests
+- Production build, automated tests, admin ও bilingual article smoke tests
+- Advertisement, view এবং referral measurement
+- Vercel Firewall rate limits, reporting, backup and restore readiness
+- Public domain, SSL, Google Search Console, sitemap এবং performance
+- Approved contact information ও privacy policy
+
+বিস্তারিত: `docs/ad-performance-analytics.md` এবং `docs/seo-performance-finalization.md`।

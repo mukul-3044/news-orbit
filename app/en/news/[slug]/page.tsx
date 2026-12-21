@@ -1,3 +1,4 @@
+import { issueViewTicket } from "@/lib/article-view-ticket";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleContent from "../../../news/[slug]/ArticleContent";
@@ -151,6 +152,7 @@ export default async function EnglishArticlePage(
 
       <ArticleContent
         story={story}
+        viewTicket={issueViewTicket(story.slug)}
         relatedStories={relatedStories}
         ads={ads}
         canonicalUrl={canonicalUrl}

@@ -4,3 +4,9 @@ node_modules/
 !.env.example
 tsconfig.tsbuildinfo
 .DS_Store
+
+# Local delivery artifacts and Supabase CLI workspace cache
+NewsBloomBD_*.patch
+NewsBloomBD_*.zip
+news-orbit-phase9.zip
+supabase/.temp/

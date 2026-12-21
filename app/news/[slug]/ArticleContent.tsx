@@ -70,12 +70,14 @@ const categories: Record<string, [string, string]> = {
 
 export default function ArticleContent({
   story,
+  viewTicket,
   relatedStories,
   ads = {},
   canonicalUrl,
   pageLanguage,
 }: {
   story: Story;
+  viewTicket: string | null;
   relatedStories: RelatedStory[];
   ads?: PublicAds;
   canonicalUrl: string;
@@ -85,9 +87,10 @@ export default function ArticleContent({
 
   // Count one article view per browser tab session.
   useEffect(() => {
+    if (!viewTicket) return;
     const key = `newsbloom:view:${story.slug}`;
 
-    if (sessionStorage.getItem(key)) return;
+    try { if (sessionStorage.getItem(key)) return; } catch {}
 
     function detectReferralSource():
       "facebook" | "whatsapp" | "google" | "direct" | "other" {
@@ -157,26 +160,26 @@ export default function ArticleContent({
 
     const source = detectReferralSource();
 
-    sessionStorage.setItem(key, "1");
+    try { sessionStorage.setItem(key, "1"); } catch {}
 
     fetch("/api/article-view", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        slug: story.slug,
+        token: viewTicket,
         source,
       }),
       keepalive: true,
     })
       .then((response) => {
         if (!response.ok) {
-          sessionStorage.removeItem(key);
+          try { sessionStorage.removeItem(key); } catch {}
         }
       })
       .catch(() => {
-        sessionStorage.removeItem(key);
+        try { sessionStorage.removeItem(key); } catch {}
       });
-  }, [story.slug]);
+  }, [story.slug, viewTicket]);
 
 
   const lang = pageLanguage || preferredLanguage;
@@ -462,6 +465,7 @@ export default function ArticleContent({
           <Link href="/about">{t("আমাদের সম্পর্কে", "About Us")}</Link>
           <Link href="/contact">{t("যোগাযোগ", "Contact")}</Link>
           <Link href="/editorial-policy">{t("সম্পাদকীয় নীতিমালা", "Editorial Policy")}</Link>
+          <Link href="/privacy">{t("গোপনীয়তা নীতি", "Privacy Policy")}</Link>
         </div>
 
       </div>

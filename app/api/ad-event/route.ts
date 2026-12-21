@@ -2,32 +2,10 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { adEventSecret, verifyAdEventTicket } from "@/lib/ad-event-ticket";
 import { isAdPlacement } from "@/lib/ad-types";
+import { readBoundedJson } from "@/lib/bounded-json";
 
 export const runtime = "nodejs";
 const maxBodyBytes = 2048;
-
-async function readBody(request: Request): Promise<unknown> {
-  // Bound the actual streamed body rather than trusting Content-Length alone.
-  const reader = request.body?.getReader();
-  if (!reader) throw new Error("Missing body");
-  const bytes = new Uint8Array(maxBodyBytes);
-  let offset = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (offset + value.byteLength > bytes.length) {
-        await reader.cancel();
-        throw new Error("Body too large");
-      }
-      bytes.set(value, offset);
-      offset += value.byteLength;
-    }
-    return JSON.parse(new TextDecoder().decode(bytes.subarray(0, offset)));
-  } finally {
-    reader.releaseLock();
-  }
-}
 
 export async function POST(request: Request) {
   if (request.headers.get("sec-fetch-site") === "cross-site")
@@ -38,7 +16,7 @@ export async function POST(request: Request) {
   if (!secret || !url) return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
 
   let payload: unknown;
-  try { payload = await readBody(request); }
+  try { payload = await readBoundedJson(request, maxBodyBytes); }
   catch { return NextResponse.json({ error: "Invalid event" }, { status: 400 }); }
   if (!payload || typeof payload !== "object") return NextResponse.json({ error: "Invalid event" }, { status: 400 });
 
