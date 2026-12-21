@@ -31,7 +31,8 @@ function Banner({ ad, language }: { ad: PublicAd; language: "bn" | "en" }) {
 
   const label = language === "bn" ? "বিজ্ঞাপন" : "Advertisement";
   const variant = ad.placement === "homepage_top" ? styles.top :
-    ad.placement === "homepage_sidebar" ? styles.sidebar : styles.standard;
+    ad.placement === "homepage_sidebar" ? styles.sidebar :
+    ad.placement === "article_top" ? styles.articleTop : styles.standard;
   return (
     <aside className={styles.slot + " " + variant} aria-label={label}
       data-ad-placement={ad.placement}>

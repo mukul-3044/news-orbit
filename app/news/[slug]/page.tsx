@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import ArticleContent from "./ArticleContent";
 import { notFound } from "next/navigation";
 import { getStory, getRelatedStories } from "@/lib/article-data";
+import { getPublicAds } from "@/lib/public-ads";
 import { hasEnglishTranslation } from "@/lib/article-language";
 
 export const dynamic = "force-dynamic";
@@ -131,10 +132,10 @@ export default async function NewsArticlePage({
 
   if (!story) notFound();
 
-  const relatedStories = await getRelatedStories(
-    story.category,
-    story.slug
-  );
+  const [relatedStories, ads] = await Promise.all([
+    getRelatedStories(story.category, story.slug),
+    getPublicAds(["article_top", "article_inline", "article_bottom"]),
+  ]);
 
   const dateValue = story.published_at || story.created_at;
   const date = formatDate(dateValue);
@@ -208,6 +209,7 @@ export default async function NewsArticlePage({
       <ArticleContent
         story={story}
         relatedStories={relatedStories}
+        ads={ads}
         canonicalUrl={canonicalUrl}
         pageLanguage="bn"
       />

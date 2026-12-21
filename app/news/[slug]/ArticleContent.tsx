@@ -5,6 +5,9 @@ import { useEffect } from "react";
 import Link from "next/link";
 import ArticleLink from "../../ArticleLink";
 import ShareButtons from "./ShareButtons";
+import PublicAdBanner from "../../ads/PublicAdBanner";
+import type { PublicAds } from "@/lib/ad-types";
+import { findInlineAdBreak } from "@/lib/article-ad-break";
 import { useLanguage } from "../../LanguageProvider";
 import { hasEnglishTranslation } from "@/lib/article-language";
 
@@ -60,11 +63,13 @@ const categories: Record<string, [string, string]> = {
 export default function ArticleContent({
   story,
   relatedStories,
+  ads = {},
   canonicalUrl,
   pageLanguage,
 }: {
   story: Story;
   relatedStories: RelatedStory[];
+  ads?: PublicAds;
   canonicalUrl: string;
   pageLanguage?: "bn" | "en";
 }) {
@@ -231,6 +236,7 @@ export default function ArticleContent({
   ).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB");
 
   const category = categoryLabel(story.category);
+  const inlineBreak = body && ads.article_inline ? findInlineAdBreak(body) : null;
 
   return (
     <main className="article-page" lang={lang}>
@@ -367,11 +373,19 @@ export default function ArticleContent({
         </div>
       )}
 
+      <PublicAdBanner ad={ads.article_top} language={lang} />
+
       <div
         className="article-body"
         style={{ whiteSpace: "pre-wrap" }}
       >
-        {body || t(
+        {body && inlineBreak !== null ? (
+          <>
+            {body.slice(0, inlineBreak)}
+            <PublicAdBanner ad={ads.article_inline} language={lang} />
+            {body.slice(inlineBreak)}
+          </>
+        ) : body || t(
           "এই সংবাদের বিস্তারিত তথ্য এখনো প্রকাশ করা হয়নি।",
           "The full details of this news article are not yet available."
         )}
@@ -383,6 +397,8 @@ export default function ArticleContent({
           <p>{story.authorBio}</p>
         </div>
       )}
+
+      <PublicAdBanner ad={ads.article_bottom} language={lang} />
 
       {relatedStories.length > 0 && (
         <section className="nb-related">

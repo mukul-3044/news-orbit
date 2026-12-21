@@ -8,6 +8,7 @@
   align-items: stretch;
   gap: 5px;
   font-family: inherit;
+  white-space: normal;
 }
 .label {
   font-size: 11px;
@@ -35,6 +36,8 @@
 .top .creative { aspect-ratio: 970 / 250; }
 .standard { max-width: 728px; margin: 22px auto; }
 .standard .creative { aspect-ratio: 728 / 90; }
+.articleTop { max-width: 728px; margin: 22px auto; }
+.articleTop .creative { aspect-ratio: 728 / 90; }
 .sidebar { max-width: 300px; }
 .sidebar .creative { aspect-ratio: 300 / 250; }
 @media (max-width: 767px) {
@@ -42,4 +45,6 @@
   .top .creative { aspect-ratio: 320 / 100; }
   .standard { max-width: 300px; margin: 16px auto; }
   .standard .creative { aspect-ratio: 300 / 250; }
+  .articleTop { max-width: 320px; margin: 16px auto; }
+  .articleTop .creative { aspect-ratio: 320 / 100; }
 }

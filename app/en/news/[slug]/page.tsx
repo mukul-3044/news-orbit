@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleContent from "../../../news/[slug]/ArticleContent";
 import { getStory, getRelatedStories } from "@/lib/article-data";
+import { getPublicAds } from "@/lib/public-ads";
 import { hasEnglishTranslation } from "@/lib/article-language";
 
 export const dynamic = "force-dynamic";
@@ -88,10 +89,10 @@ export default async function EnglishArticlePage({
     notFound();
   }
 
-  const relatedStories = await getRelatedStories(
-    story.category,
-    story.slug
-  );
+  const [relatedStories, ads] = await Promise.all([
+    getRelatedStories(story.category, story.slug),
+    getPublicAds(["article_top", "article_inline", "article_bottom"]),
+  ]);
 
   const canonicalUrl =
     `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`;
@@ -148,6 +149,7 @@ export default async function EnglishArticlePage({
       <ArticleContent
         story={story}
         relatedStories={relatedStories}
+        ads={ads}
         canonicalUrl={canonicalUrl}
         pageLanguage="en"
       />
