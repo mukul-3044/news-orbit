@@ -5,6 +5,7 @@ import { getSupabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 type Story = {
+  is_sponsored: boolean;
   id: string;
   slug: string;
   title_bn: string;
@@ -32,7 +33,7 @@ export default async function HomePage() {
     const { data, error } = await supabase
       .from("stories")
       .select(
-        "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,status,is_breaking,published_at,created_at"
+        "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,status,is_breaking,published_at,created_at,is_sponsored"
       )
       .eq("status", "published")
       .order("published_at", {

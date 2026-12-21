@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 type Story = {
+  is_sponsored: boolean;
   id: string;
   slug: string;
   title_bn: string;
@@ -34,7 +35,7 @@ export default async function ArchivePage() {
     const { data, error, count } = await supabase
       .from("stories")
       .select(
-        "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at",
+        "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at,is_sponsored",
         { count: "exact" }
       )
       .eq("status", "published")

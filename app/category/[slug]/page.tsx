@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SponsoredBadge } from "../../SponsoredContent";
 import ArticleLink from "../../ArticleLink";
 import {
   LocalText,
@@ -10,9 +11,10 @@ import {
 import { notFound } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 type Story = {
+  is_sponsored: boolean;
   id: string;
   slug: string;
   title_bn: string;
@@ -153,7 +155,7 @@ export default async function CategoryPage({
   const { data, error } = await supabase
     .from("stories")
     .select(
-      "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at"
+      "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at,is_sponsored"
     )
     .eq("status", "published")
     .in("category", category.keys)
@@ -240,7 +242,7 @@ export default async function CategoryPage({
                   )}
                   <div className="category-card-content">
                     <small><LocalDate value={story.published_at || story.created_at} /></small>
-                    <h2><LocalText bn={story.title_bn} en={story.title_en} /></h2>
+                    <h2><SponsoredBadge sponsored={story.is_sponsored} /><LocalText bn={story.title_bn} en={story.title_en} /></h2>
                     {(story.excerpt_bn || story.excerpt_en) && (
                       <p>
                         <LocalText

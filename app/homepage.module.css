@@ -341,3 +341,9 @@
 @media (max-width: 1100px) {
   .heroRail { grid-column: 1 / -1; }
 }
+
+/* Paid stories are explicitly separated from the editorial homepage feed. */
+.home .sponsoredSection { background: #fffaf0; border: 1px solid #e7cf9d; border-radius: 6px; padding: 16px; }
+.home .sponsoredSection .sectionHead { border-top: 3px solid #b37b1a; }
+.home .sponsoredSection .sectionHead small { color: #704600; font-weight: 700; }
+.home .sponsoredSection .card { background: transparent; }

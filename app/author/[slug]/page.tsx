@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SponsoredBadge } from "../../SponsoredContent";
 import ArticleLink from "../../ArticleLink";
 import {
   LocalText,
@@ -114,7 +115,7 @@ export default async function AuthorPage({
   const { data, count, error } = await supabase
     .from("stories")
     .select(
-      "id,slug,title_bn,title_en,image_url,published_at,created_at,excerpt_bn,excerpt_en,body_en",
+      "id,slug,title_bn,title_en,image_url,published_at,created_at,excerpt_bn,excerpt_en,body_en,is_sponsored",
       { count: "exact" }
     )
     .eq("byline_author_id", author.id)
@@ -245,7 +246,7 @@ export default async function AuthorPage({
 
                 <div className="nb-author-card-content">
                   <h3>
-                    <LocalText bn={story.title_bn || story.title_en || ""} en={story.title_en} />
+                    <SponsoredBadge sponsored={story.is_sponsored} /><LocalText bn={story.title_bn || story.title_en || ""} en={story.title_en} />
                   </h3>
 
                   <time>

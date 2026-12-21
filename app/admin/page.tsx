@@ -11,6 +11,8 @@ import {
 import { getSupabase } from "@/lib/supabase-browser";
 import EditorialAuditLog from "./EditorialAuditLog";
 import AdvertisementManagement from "./AdvertisementManagement";
+import { SponsoredBadge, SponsorDisclosure } from "../SponsoredContent";
+import { safeHttpsUrl } from "@/lib/ad-types";
 import UserRoleManagement from "./UserRoleManagement";
 import { translateToEnglish } from "@/lib/free-translate";
 
@@ -27,6 +29,9 @@ type Story = {
   status: string;
   slug: string;
   is_breaking: boolean;
+  is_sponsored: boolean;
+  sponsor_name: string | null;
+  sponsor_url: string | null;
   published_at: string | null;
   created_at: string;
   byline_author_id: string | null;
@@ -160,7 +165,7 @@ const ALLOWED_TYPES = [
 ];
 
 const SELECT_FIELDS =
-  "id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,published_at,created_at,byline_author_id";
+  "id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,is_sponsored,sponsor_name,sponsor_url,published_at,created_at,byline_author_id";
 
 const AUTHOR_TYPES = [
   ["reporter", "প্রতিবেদক"],
@@ -221,6 +226,10 @@ export default function AdminPage() {
   const [body, setBody] = useState("");
   const [category, setCategory] = useState("national");
   const [breaking, setBreaking] = useState(false);
+  const [sponsored, setSponsored] = useState(false);
+  const [sponsorName, setSponsorName] = useState("");
+  const [sponsorUrl, setSponsorUrl] = useState("");
+  const [newsFilter, setNewsFilter] = useState<"all" | "editorial" | "sponsored">("all");
 
   // Image fields
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -232,6 +241,12 @@ export default function AdminPage() {
 
   const canManage =
     profile?.role === "admin" || profile?.role === "editor";
+
+  const editingStory = stories.find(story => story.id === editingId);
+  const isAdmin = profile?.role === "admin";
+  const filteredStories = stories.filter(story =>
+    newsFilter === "all" || (newsFilter === "sponsored" ? story.is_sponsored : !story.is_sponsored)
+  );
 
   // Load profile and news
   async function load() {
@@ -449,6 +464,9 @@ export default function AdminPage() {
     setBody("");
     setCategory("national");
     setBreaking(false);
+    setSponsored(false);
+    setSponsorName("");
+    setSponsorUrl("");
     // Do not silently select the Desk. Require an explicit byline choice.
     setBylineAuthorId("");
     setImageFile(null);
@@ -691,6 +709,26 @@ export default function AdminPage() {
       return;
     }
 
+    const normalizedSponsorUrl = sponsorUrl.trim() ? safeHttpsUrl(sponsorUrl) : null;
+    if (isAdmin && sponsored && (!sponsorName.trim() || sponsorName.trim().length > 120 ||
+      (sponsorUrl.trim() && !normalizedSponsorUrl))) {
+      setMessage("স্পনসরের নাম ও সঠিক HTTPS URL (যদি দেওয়া হয়) প্রয়োজন।");
+      return;
+    }
+    if (isAdmin && editingStory?.is_sponsored && editingStory.status === "published" && !sponsored) {
+      setMessage("প্রকাশিত sponsored article-এর label পরিবর্তনের আগে Unpublish করুন।");
+      return;
+    }
+    if (isAdmin && editingStory?.status === "published" && !editingStory.is_sponsored && sponsored &&
+      !window.confirm("এটি কি সত্যিই অর্থপ্রদত্ত কনটেন্ট? প্রকাশিত সংবাদের sponsorship label পরিবর্তন হবে।")) return;
+    if (isAdmin && editingStory?.is_sponsored && !sponsored &&
+      !window.confirm("শুধু ভুল করে দেওয়া sponsorship label সরান। প্রকৃত sponsored content স্বাধীন সংবাদ হিসেবে প্রকাশ করবেন না।")) return;
+    const sponsorFields = isAdmin ? {
+      is_sponsored: sponsored,
+      sponsor_name: sponsored ? sponsorName.trim() : null,
+      sponsor_url: sponsored ? normalizedSponsorUrl : null,
+    } : {};
+
     // Validate the selected publication author before either INSERT or UPDATE.
     const selectedAuthor = authors.find(
       (author) => author.id === bylineAuthorId && author.is_active
@@ -729,7 +767,8 @@ export default function AdminPage() {
             excerpt_bn: excerpt.trim() || "",
             body_bn: body.trim(),
             category,
-            is_breaking: breaking,
+            is_breaking: sponsored ? false : breaking,
+            ...sponsorFields,
             image_url: uploaded?.url || existingImageUrl,
             byline_author_id: selectedAuthor.id,
           })
@@ -752,10 +791,8 @@ export default function AdminPage() {
         // Create new news
         const slug = "news-" + Date.now().toString();
 
-        const status =
-          profile?.role === "admin" || profile?.role === "editor"
-            ? "published"
-            : "pending";
+        const status = isAdmin && sponsored ? "draft" :
+          profile?.role === "admin" || profile?.role === "editor" ? "published" : "pending";
 
         const { error } = await supabase
           .from("stories")
@@ -770,7 +807,8 @@ export default function AdminPage() {
             body_bn: body.trim(),
             category,
             status,
-            is_breaking: breaking,
+            is_breaking: sponsored ? false : breaking,
+            ...sponsorFields,
             image_url: uploaded?.url || null,
             author_id: user.id,
             byline_author_id: selectedAuthor.id,
@@ -795,6 +833,8 @@ export default function AdminPage() {
         setMessage(
           status === "published"
             ? "সংবাদ ও ছবি সফলভাবে প্রকাশিত হয়েছে।"
+            : status === "draft"
+            ? "Sponsored Content draft হিসেবে সংরক্ষিত হয়েছে। যাচাই করে পরে Publish করুন।"
             : "সংবাদ সম্পাদকের অনুমোদনের জন্য জমা হয়েছে।"
         );
 
@@ -826,7 +866,10 @@ export default function AdminPage() {
     setExcerpt(story.excerpt_bn || "");
     setBody(story.body_bn || "");
     setCategory(story.category);
-    setBreaking(story.is_breaking);
+    setBreaking(story.is_breaking && !story.is_sponsored);
+    setSponsored(story.is_sponsored);
+    setSponsorName(story.sponsor_name || "");
+    setSponsorUrl(story.sponsor_url || "");
     setBylineAuthorId(story.byline_author_id || "");
     setImageFile(null);
     setExistingImageUrl(story.image_url);
@@ -848,6 +891,10 @@ export default function AdminPage() {
   async function toggleBreaking(story: Story) {
     if (!supabase || !canManage) return;
 
+    if (story.is_sponsored) {
+      setMessage("Sponsored Content Breaking News হিসেবে ব্যবহার করা যাবে না।");
+      return;
+    }
     const nextValue = !story.is_breaking;
 
     setBusy(true);
@@ -910,11 +957,16 @@ export default function AdminPage() {
   // Change publication status
   async function changeStatus(
     id: string,
-    status: "published" | "rejected"
+    status: "published" | "rejected" | "draft"
   ) {
     if (!supabase || !canManage || !user) return;
 
-    const action = status === "published" ? "Publish" : "Reject";
+    const target = stories.find(story => story.id === id);
+    if (target?.is_sponsored && status === "published" && !isAdmin) {
+      setMessage("Sponsored Content প্রকাশের জন্য Admin অনুমতি প্রয়োজন।");
+      return;
+    }
+    const action = status === "published" ? "Publish" : status === "draft" ? "Unpublish" : "Reject";
 
     if (!window.confirm(`Are you sure you want to ${action} this article?`)) {
       return;
@@ -945,7 +997,7 @@ export default function AdminPage() {
     setMessage(
       status === "published"
         ? "Article published successfully."
-        : "Article rejected successfully."
+        : status === "draft" ? "Article unpublished successfully." : "Article rejected successfully."
     );
 
     await load();
@@ -1897,10 +1949,30 @@ export default function AdminPage() {
               )}
             </div>
 
+            {isAdmin ? (
+              <div className="nb-sponsor-editor">
+                <h3>Sponsored Content</h3>
+                <label className="checkLabel">
+                  <input type="checkbox" checked={sponsored}
+                    disabled={busy || !!(editingStory?.is_sponsored && editingStory.status === "published")}
+                    onChange={e => { setSponsored(e.target.checked); if (e.target.checked) setBreaking(false); }} />
+                  অর্থপ্রদত্ত Sponsored Content হিসেবে চিহ্নিত করুন
+                </label>
+                {sponsored && <>
+                  <label>স্পনসরের নাম<input required maxLength={120} value={sponsorName}
+                    onChange={e => setSponsorName(e.target.value)} /></label>
+                  <label>স্পনসরের Website (ঐচ্ছিক)<input type="url" maxLength={2048}
+                    placeholder="https://..." value={sponsorUrl} onChange={e => setSponsorUrl(e.target.value)} /></label>
+                  <small>স্পনসরের পরিচয় পাঠকদের দেখানো হবে। নতুন Sponsored Content প্রথমে Draft হিসেবে সংরক্ষণ হবে; শুধু Admin প্রকাশ করতে পারবেন।</small>
+                </>}
+              </div>
+            ) : sponsored && <SponsorDisclosure sponsored sponsorName={sponsorName} language="bn" />}
+
             <label className="checkLabel">
               <input
                 type="checkbox"
-                checked={breaking}
+                checked={breaking && !sponsored}
+                disabled={sponsored}
                 onChange={(e) => setBreaking(e.target.checked)}
               />
               Breaking News হিসেবে চিহ্নিত করুন
@@ -1912,6 +1984,8 @@ export default function AdminPage() {
                   ? "সংরক্ষণ হচ্ছে..."
                   : editingId
                   ? "পরিবর্তন Save করুন"
+                  : sponsored && isAdmin
+                  ? "Sponsored Draft সংরক্ষণ করুন"
                   : canManage
                   ? "সংবাদ প্রকাশ করুন"
                   : "সম্পাদকের কাছে জমা দিন"}
@@ -1956,7 +2030,9 @@ export default function AdminPage() {
               {categoryLabel(category)}
             </div>
 
-            {breaking && (
+            <SponsorDisclosure sponsored={sponsored} sponsorName={sponsorName} language="bn" />
+
+            {breaking && !sponsored && (
               <div className="cmsPreviewBreaking">
                 BREAKING NEWS
               </div>
@@ -2220,17 +2296,23 @@ export default function AdminPage() {
           <div>
             <h2>সংবাদ ব্যবস্থাপনা</h2>
             <p>
-              মোট {stories.length} টি সংবাদ
+              সর্বশেষ {stories.length} টি সংবাদ · Sponsored {stories.filter(story => story.is_sponsored).length} টি
             </p>
           </div>
+          <select aria-label="সংবাদের ধরন" value={newsFilter}
+            onChange={e => setNewsFilter(e.target.value as typeof newsFilter)}>
+            <option value="all">সব কনটেন্ট</option>
+            <option value="editorial">Editorial News</option>
+            <option value="sponsored">Sponsored Content</option>
+          </select>
         </div>
 
-        {stories.length === 0 ? (
+        {filteredStories.length === 0 ? (
           <p>এখনো কোনো সংবাদ পাওয়া যায়নি।</p>
         ) : (
           <div className="cmsStories">
 
-            {stories.map((story) => (
+            {filteredStories.map((story) => (
               <div className="cmsStory" key={story.id}>
 
                 <div className="cmsStoryInfo">
@@ -2245,6 +2327,9 @@ export default function AdminPage() {
                   </small>
 
                   <div className="cmsStoryBadges">
+                    <SponsoredBadge sponsored={story.is_sponsored} language="bn" />
+                    {story.is_sponsored && <small>স্পনসর: {story.sponsor_name}</small>}
+                    {story.status === "draft" && <span className="cmsStatusPending">Draft</span>}
                     {story.status === "published" && (
                       <span className="cmsStatusPublished">
                         Published
@@ -2290,7 +2375,7 @@ export default function AdminPage() {
                           ? "cmsBreakingOnBtn"
                           : "cmsBreakingOffBtn"
                       }
-                      disabled={busy || story.status !== "published"}
+                      disabled={busy || story.status !== "published" || story.is_sponsored}
                       onClick={() => toggleBreaking(story)}
                       title={
                         story.status !== "published"
@@ -2312,11 +2397,16 @@ export default function AdminPage() {
                       Delete
                     </button>
 
-                    {story.status === "pending" && (
+                    {story.is_sponsored && story.status === "published" && isAdmin && (
+                      <button type="button" className="secondaryBtn" disabled={busy}
+                        onClick={() => changeStatus(story.id, "draft")}>Unpublish</button>
+                    )}
+
+                    {(story.status === "pending" || story.status === "draft") && (
                       <>
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || (story.is_sponsored && !isAdmin)}
                           onClick={() =>
                             changeStatus(story.id, "published")
                           }

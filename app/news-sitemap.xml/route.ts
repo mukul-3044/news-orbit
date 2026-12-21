@@ -32,6 +32,7 @@ export async function GET() {
     .from("stories")
     .select("slug,title_bn,published_at")
     .eq("status", "published")
+    .eq("is_sponsored", false)
     .gte("published_at", cutoff)
     .lte("published_at", now.toISOString())
     .order("published_at", { ascending: false })

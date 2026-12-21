@@ -78,6 +78,7 @@ export async function generateMetadata({
   }
 
   const title = story.title_bn || story.title_en || "সর্বশেষ সংবাদ";
+  const displayTitle = story.is_sponsored ? "স্পনসর্ড কনটেন্ট: " + title : title;
 
   const description =
     story.excerpt_bn?.trim() ||
@@ -88,7 +89,7 @@ export async function generateMetadata({
     `${SITE_URL}/news/${encodeURIComponent(story.slug)}`;
 
   return {
-    title,
+    title: displayTitle,
     description: description.slice(0, 300),
     alternates: {
       canonical: canonicalUrl,
@@ -105,7 +106,7 @@ export async function generateMetadata({
       locale: "bn_BD",
       url: canonicalUrl,
       siteName: SITE_NAME,
-      title,
+      title: displayTitle,
       description: description.slice(0, 300),
       publishedTime: story.published_at || story.created_at,
       modifiedTime: story.updated_at && new Date(story.updated_at).getTime() > new Date(story.published_at || story.created_at).getTime() ? story.updated_at : story.published_at || story.created_at,
@@ -116,7 +117,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: story.image_url ? "summary_large_image" : "summary",
-      title,
+      title: displayTitle,
       description: description.slice(0, 300),
       images: story.image_url ? [story.image_url] : undefined,
     },
@@ -134,7 +135,7 @@ export default async function NewsArticlePage({
 
   const [relatedStories, ads] = await Promise.all([
     getRelatedStories(story.category, story.slug),
-    getPublicAds(["article_top", "article_inline", "article_bottom"]),
+    story.is_sponsored ? Promise.resolve({}) : getPublicAds(["article_top", "article_inline", "article_bottom"]),
   ]);
 
   const dateValue = story.published_at || story.created_at;

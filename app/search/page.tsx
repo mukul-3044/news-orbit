@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SponsoredBadge } from "../SponsoredContent";
 import ArticleLink from "../ArticleLink";
 import {
   LocalText,
@@ -10,9 +11,10 @@ import {
 import SearchFields from "./SearchFields";
 import { getSupabase } from "@/lib/supabase";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 type Story = {
+  is_sponsored: boolean;
   id: string;
   slug: string;
   title_bn: string;
@@ -114,7 +116,7 @@ export default async function SearchPage({
       let request = supabase
         .from("stories")
         .select(
-          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at",
+          "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,published_at,created_at,is_sponsored",
           { count: "exact" }
         )
         .eq("status", "published")
@@ -230,7 +232,7 @@ export default async function SearchPage({
                           <small>
                             <LocalCategory value={story.category} bn={categoryLabel(story.category)} /> · <LocalDate value={story.published_at || story.created_at} />
                           </small>
-                          <h3><LocalText bn={story.title_bn} en={story.title_en} /></h3>
+                          <h3><SponsoredBadge sponsored={story.is_sponsored} /><LocalText bn={story.title_bn} en={story.title_en} /></h3>
                           
                           {(story.excerpt_bn || story.excerpt_en) && (
           <p><LocalText bn={story.excerpt_bn || ""} en={story.excerpt_en} /></p>

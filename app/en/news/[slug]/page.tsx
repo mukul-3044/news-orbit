@@ -25,6 +25,7 @@ export async function generateMetadata({
   }
 
   const title = story.title_en!.trim();
+  const displayTitle = story.is_sponsored ? "Sponsored: " + title : title;
 
   const description =
     story.excerpt_en?.trim() ||
@@ -38,7 +39,7 @@ export async function generateMetadata({
     `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`;
 
   return {
-    title,
+    title: displayTitle,
     description,
 
     alternates: {
@@ -56,7 +57,7 @@ export async function generateMetadata({
       alternateLocale: ["bn_BD"],
       url: enUrl,
       siteName: SITE_NAME,
-      title,
+      title: displayTitle,
       description,
       publishedTime: story.published_at || story.created_at,
       authors: [story.authorName],
@@ -69,7 +70,7 @@ export async function generateMetadata({
       card: story.image_url
         ? "summary_large_image"
         : "summary",
-      title,
+      title: displayTitle,
       description,
       images: story.image_url
         ? [story.image_url]
@@ -91,7 +92,7 @@ export default async function EnglishArticlePage({
 
   const [relatedStories, ads] = await Promise.all([
     getRelatedStories(story.category, story.slug),
-    getPublicAds(["article_top", "article_inline", "article_bottom"]),
+    story.is_sponsored ? Promise.resolve({}) : getPublicAds(["article_top", "article_inline", "article_bottom"]),
   ]);
 
   const canonicalUrl =

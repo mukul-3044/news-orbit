@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import ArticleLink from "../../ArticleLink";
 import ShareButtons from "./ShareButtons";
+import { SponsorDisclosure, SponsoredBadge } from "../../SponsoredContent";
 import PublicAdBanner from "../../ads/PublicAdBanner";
 import type { PublicAds } from "@/lib/ad-types";
 import { findInlineAdBreak } from "@/lib/article-ad-break";
@@ -12,6 +13,9 @@ import { useLanguage } from "../../LanguageProvider";
 import { hasEnglishTranslation } from "@/lib/article-language";
 
 type Story = {
+  is_sponsored: boolean;
+  sponsor_name: string | null;
+  sponsor_url: string | null;
   slug: string;
   title_bn: string;
   title_en: string | null;
@@ -30,6 +34,7 @@ type Story = {
 };
 
 type RelatedStory = {
+  is_sponsored: boolean;
   id: string | number;
   slug: string;
   title_bn: string;
@@ -236,7 +241,7 @@ export default function ArticleContent({
   ).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB");
 
   const category = categoryLabel(story.category);
-  const inlineBreak = body && ads.article_inline ? findInlineAdBreak(body) : null;
+  const inlineBreak = body && !story.is_sponsored && ads.article_inline ? findInlineAdBreak(body) : null;
 
   return (
     <main className="article-page" lang={lang}>
@@ -303,6 +308,8 @@ export default function ArticleContent({
       </div>
 
       <div className="article-header">
+        <SponsorDisclosure sponsored={story.is_sponsored} sponsorName={story.sponsor_name}
+          sponsorUrl={story.sponsor_url} language={lang} />
 
         <div className="article-brand">
           NEWSBLOOM BD · {category}
@@ -345,7 +352,7 @@ export default function ArticleContent({
         </div>
       </div>
 
-      <ShareButtons url={canonicalUrl} title={title} />
+      <ShareButtons url={canonicalUrl} title={story.is_sponsored ? t("স্পনসর্ড কনটেন্ট: ", "Sponsored: ") + title : title} />
 
       {missingTranslation && (
         <div className="nb-translation-notice">
@@ -373,7 +380,7 @@ export default function ArticleContent({
         </div>
       )}
 
-      <PublicAdBanner ad={ads.article_top} language={lang} />
+      {!story.is_sponsored && <PublicAdBanner ad={ads.article_top} language={lang} />}
 
       <div
         className="article-body"
@@ -398,7 +405,7 @@ export default function ArticleContent({
         </div>
       )}
 
-      <PublicAdBanner ad={ads.article_bottom} language={lang} />
+      {!story.is_sponsored && <PublicAdBanner ad={ads.article_bottom} language={lang} />}
 
       {relatedStories.length > 0 && (
         <section className="nb-related">
@@ -432,7 +439,7 @@ export default function ArticleContent({
                   <div className="nb-related-content">
                     <span>{categoryLabel(item.category)}</span>
 
-                    <h3>{itemTitle}</h3>
+                    <h3><SponsoredBadge sponsored={item.is_sponsored} language={lang} />{itemTitle}</h3>
 
                     <time dateTime={
                       item.published_at || item.created_at || undefined
