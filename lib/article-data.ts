@@ -1,8 +1,10 @@
+import { cache } from "react";
+import { toArticleSummary } from "./article-language";
 import { getSupabase } from "@/lib/supabase";
 
 const SITE_NAME = "NEWSBLOOM BD";
 
-export async function getStory(slug: string) {
+export const getStory = cache(async (slug: string) => {
   const supabase = getSupabase();
   if (!supabase) return null;
 
@@ -59,7 +61,7 @@ export async function getStory(slug: string) {
     authorBio,
     authorSlug,
   };
-}
+});
 
 export async function getRelatedStories(
   category: string,
@@ -101,6 +103,6 @@ export async function getRelatedStories(
     return [];
   }
 
-  return data || [];
+  return (data || []).map(toArticleSummary);
 }
 

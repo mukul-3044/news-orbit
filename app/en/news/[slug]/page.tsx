@@ -1,3 +1,4 @@
+import { issueViewTicket } from "@/lib/article-view-ticket";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleContent from "../../../news/[slug]/ArticleContent";
@@ -10,11 +11,12 @@ export const dynamic = "force-dynamic";
 const SITE_URL = "https://www.newsbloombd.com";
 const SITE_NAME = "NEWSBLOOM BD";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const story = await getStory(params.slug);
 
   if (!story || !hasEnglishTranslation(story)) {
@@ -79,11 +81,12 @@ export async function generateMetadata({
   };
 }
 
-export default async function EnglishArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function EnglishArticlePage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const story = await getStory(params.slug);
 
   if (!story || !hasEnglishTranslation(story)) {
@@ -100,7 +103,7 @@ export default async function EnglishArticlePage({
 
   const schema = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    "@type": story.is_sponsored ? "Article" : "NewsArticle",
     "@id": `${canonicalUrl}#article`,
     url: canonicalUrl,
     headline: story.title_en,
@@ -149,6 +152,7 @@ export default async function EnglishArticlePage({
 
       <ArticleContent
         story={story}
+        viewTicket={issueViewTicket(story.slug)}
         relatedStories={relatedStories}
         ads={ads}
         canonicalUrl={canonicalUrl}

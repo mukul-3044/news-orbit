@@ -1,3 +1,6 @@
+import { toArticleSummary } from "@/lib/article-language";
+import type { Metadata } from "next";
+import SiteLogo from "@/app/SiteLogo";
 import Link from "next/link";
 import { SponsoredBadge } from "../SponsoredContent";
 import ArticleLink from "../ArticleLink";
@@ -12,8 +15,14 @@ import SearchFields from "./SearchFields";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "সংবাদ অনুসন্ধান | News Search",
+  description: "NEWSBLOOM BD-এর প্রকাশিত সংবাদ খুঁজুন।",
+  robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
+};
 
 type Story = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string;
   slug: string;
@@ -63,7 +72,7 @@ const categoryNames: Record<string, string> = {
 };
 
 const categoryValues: Record<string, string[]> = {
-  "agriculture-rural-economy": ["agriculture", "fisheries", "livestock"],
+  "agriculture-rural-economy": ["agriculture", "fisheries", "livestock", "agriculture-rural-economy"],
   international: ["international", "world"],
   science: ["science", "technology"],
 };
@@ -92,15 +101,18 @@ function safeSearchTerm(value: string) {
     .slice(0, 100);
 }
 
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: { q?: string; category?: string; page?: string };
-}) {
-  const query = safeSearchTerm(searchParams.q || "");
-  const selectedCategory = searchParams.category || "";
-  const requestedPage = Number.parseInt(searchParams.page || "1", 10);
-  const currentPage = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+export default async function SearchPage(
+  props: {
+    searchParams: Promise<{ q?: string | string[]; category?: string | string[]; page?: string | string[] }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const single = (value: string | string[] | undefined) => typeof value === "string" ? value : value?.[0] || "";
+  const query = safeSearchTerm(single(searchParams.q));
+  const requestedCategory = single(searchParams.category);
+  const selectedCategory = categories.some(category => category.value === requestedCategory) ? requestedCategory : "";
+  const requestedPage = Number(single(searchParams.page) || "1");
+  const currentPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100000 ? requestedPage : 1;
   const pageSize = 12;
 
   let stories: Story[] = [];
@@ -137,7 +149,7 @@ export default async function SearchPage({
       if (error) {
         errorMessage = error.message;
       } else {
-        stories = (data || []) as Story[];
+        stories = (data || []).map(toArticleSummary) as Story[];
         totalCount = count || 0;
       }
     }
@@ -162,7 +174,7 @@ export default async function SearchPage({
 
       <header>
         <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD Home">
-          <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
         <Link className="search-home-link" href="/"><LocalText bn="প্রচ্ছদে ফিরুন" en="Back to Home" /></Link>
       </header>
@@ -275,6 +287,7 @@ export default async function SearchPage({
           <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
           <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
           <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+          <Link href="/privacy"><LocalText bn="গোপনীয়তা নীতি" en="Privacy Policy" /></Link>
         </div>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>

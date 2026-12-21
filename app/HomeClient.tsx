@@ -1,5 +1,9 @@
 "use client";
 
+import { toArticleSummary } from "@/lib/article-language";
+
+import SiteLogo from "@/app/SiteLogo";
+
 import Image from "next/image";
 import Link from "next/link";
 import ArticleLink from "./ArticleLink";
@@ -18,7 +22,7 @@ const cats = [
   {
     label: "কৃষি ও গ্রামীণ অর্থনীতি",
     slug: "agriculture-rural-economy",
-    keys: ["agriculture", "fisheries", "livestock"]
+    keys: ["agriculture", "fisheries", "livestock", "agriculture-rural-economy"]
   },
   { label: "ব্যবসা-বাণিজ্য", slug: "business", keys: ["business"] },
   { label: "খেলাধুলা", slug: "sports", keys: ["sports"] },
@@ -31,6 +35,7 @@ const cats = [
 ];
 
 type Story = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string;
   slug: string;
@@ -150,28 +155,7 @@ function NewsCard({story, lang}: {story: Story; lang: Language}) {
   </ArticleLink></article>;
 }
 
-export default function Home({
-  initialStories,
-  initialError = "",
-  initialAds = {},
-}: {
-  initialStories: Story[];
-  initialError?: string;
-  initialAds?: PublicAds;
-}) {
-  const stories = initialStories;
-
-  const [popular, setPopular] = useState<{
-    today: (Story & { viewCount: number })[];
-    week: (Story & { viewCount: number })[];
-    month: (Story & { viewCount: number })[];
-  }>({ today: [], week: [], month: [] });
-
-  const loading = false;
-  const error = initialError;
-  const [menuOpen, setMenuOpen] = useState(false);
-  const { lang, setLang } = useLanguage();
-  const [filter, setFilter] = useState("all");
+function HeaderClock({ lang }: { lang: Language }) {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -213,6 +197,36 @@ export default function Home({
     { hour: "numeric", minute: "2-digit", second: "2-digit",
       hour12: true, timeZone: "Asia/Dhaka" }
   ).format(now) : "";
+
+  return <div className={styles.dateClock}>
+        <span>{today}</span>
+        <span>{now ? banglaDate(now) : ""}</span>
+        <span>{liveTime}</span>
+      </div>;
+}
+
+export default function Home({
+  initialStories,
+  initialError = "",
+  initialAds = {},
+}: {
+  initialStories: Story[];
+  initialError?: string;
+  initialAds?: PublicAds;
+}) {
+  const stories = initialStories;
+
+  const [popular, setPopular] = useState<{
+    today: (Story & { viewCount: number })[];
+    week: (Story & { viewCount: number })[];
+    month: (Story & { viewCount: number })[];
+  }>({ today: [], week: [], month: [] });
+
+  const loading = false;
+  const error = initialError;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { lang, setLang } = useLanguage();
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
     let active = true;
@@ -267,7 +281,7 @@ export default function Home({
         const { data: articles, error } = await supabase
           .from("stories")
           .select(
-            "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,status,is_breaking,published_at,created_at,is_sponsored"
+            "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,body_en,category,image_url,status,is_breaking,published_at,created_at,is_sponsored"
           )
           .eq("status", "published")
           .in("slug", slugs);
@@ -275,7 +289,7 @@ export default function Home({
         if (error) throw error;
 
         const articleMap = new Map(
-          ((articles || []) as Story[]).map(story => [
+          ((articles || []).map(toArticleSummary) as Story[]).map(story => [
             story.slug,
             story,
           ])
@@ -321,15 +335,11 @@ export default function Home({
   const filtered = filter === "all" ? editorialStories : editorialStories.filter(story => cats.find(c => c.slug === filter)?.keys.includes(story.category?.toLowerCase()));
   return <div className={styles.home} lang={lang}>
     <div className={styles.topBar}><div className={styles.shell + " " + styles.topInner}>
-      <div className={styles.dateClock}>
-        <span>{today}</span>
-        <span>{now ? banglaDate(now) : ""}</span>
-        <span>{liveTime}</span>
-      </div>
+      <HeaderClock lang={lang} />
       <Link href="/archive">{t("সংবাদ আর্কাইভ", "News archive")}</Link>
     </div></div>
     <header className={styles.header}><div className={styles.shell + " " + styles.headerInner}>
-      <Link href="/" className={styles.logo} aria-label="NEWSBLOOM BD homepage"><img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD — See beyond the headlines" /></Link>
+      <Link href="/" className={styles.logo} aria-label="NEWSBLOOM BD homepage"><SiteLogo alt="NEWSBLOOM BD — See beyond the headlines" /></Link>
       <div className={styles.headerActions}>
         <div className={styles.language} aria-label="Language"><button type="button" aria-pressed={lang === "bn"} onClick={() => setLang("bn")}>বাংলা</button><button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>English</button></div>
         <Link href="/search" className={styles.search}><span aria-hidden="true">⌕</span> {t("সার্চ", "Search")}</Link>
@@ -419,7 +429,7 @@ export default function Home({
         </section>
       )}
 
-      <section className={styles.rural}><div className={styles.sectionHead}><div><small>{t("বিশেষ সংবাদ", "SPECIAL COVERAGE")}</small><h2>{t("কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy")}</h2></div><Link href="/category/agriculture-rural-economy">{t("সব দেখুন", "View all")} →</Link></div><p>{t("উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।", "Production, technology, climate and rural economy.")}</p><div className={styles.ruralLinks}>{[["কৃষি","Agriculture","agriculture"],["মৎস্য","Fisheries","fisheries"],["প্রাণিসম্পদ","Livestock","livestock"]].map(([bn,en,key]) => <Link key={key} href="/category/agriculture-rural-economy">{t(bn,en)} <span>↗</span></Link>)}</div><div className={styles.grid}>{editorialStories.filter(s => ["agriculture","fisheries","livestock"].includes(s.category?.toLowerCase())).slice(0,4).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section>
+      <section className={styles.rural}><div className={styles.sectionHead}><div><small>{t("বিশেষ সংবাদ", "SPECIAL COVERAGE")}</small><h2>{t("কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy")}</h2></div><Link href="/category/agriculture-rural-economy">{t("সব দেখুন", "View all")} →</Link></div><p>{t("উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।", "Production, technology, climate and rural economy.")}</p><div className={styles.ruralLinks}>{[["কৃষি","Agriculture","agriculture"],["মৎস্য","Fisheries","fisheries"],["প্রাণিসম্পদ","Livestock","livestock"]].map(([bn,en,key]) => <Link key={key} href="/category/agriculture-rural-economy">{t(bn,en)} <span>↗</span></Link>)}</div><div className={styles.grid}>{editorialStories.filter(s => ["agriculture","fisheries","livestock","agriculture-rural-economy"].includes(s.category?.toLowerCase())).slice(0,4).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section>
       {cats.filter(c => c.slug !== "agriculture-rural-economy").map(c => { const items = editorialStories.filter(s => c.keys.includes(s.category?.toLowerCase())).slice(0,4); return items.length ? <section key={c.slug} className={styles.section}><div className={styles.sectionHead}><h2>{t(c.label,labelOf(c.slug,"en"))}</h2><Link href={`/category/${c.slug}`}>{t("সব দেখুন", "View all")} →</Link></div><div className={styles.grid}>{items.map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section> : null;})}
       <section className={styles.directory}><h2>{t("দেশ ও বিশ্ব", "Explore the newsroom")}</h2><div>{cats.map(c => <Link key={c.slug} href={`/category/${c.slug}`}>{t(c.label,labelOf(c.slug,"en"))} <span>↗</span></Link>)}</div></section>
     </main>
@@ -427,6 +437,7 @@ export default function Home({
       <Link href="/about">{t("আমাদের সম্পর্কে", "About Us")}</Link>
       <Link href="/contact">{t("যোগাযোগ", "Contact")}</Link>
       <Link href="/editorial-policy">{t("সম্পাদকীয় নীতিমালা", "Editorial Policy")}</Link>
+      <Link href="/privacy">{t("গোপনীয়তা নীতি", "Privacy Policy")}</Link>
     </div></footer>
   </div>;
 }

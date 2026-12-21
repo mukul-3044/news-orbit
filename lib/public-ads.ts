@@ -1,3 +1,4 @@
+import { issueAdEventTicket } from "./ad-event-ticket";
 import { getSupabase } from "./supabase";
 import { isAdPlacement, safeHttpsUrl, type AdPlacement, type PublicAds } from "./ad-types";
 
@@ -30,6 +31,7 @@ export async function getPublicAds(placements: AdPlacement[]): Promise<PublicAds
         image_url: imageUrl, mobile_image_url: safeHttpsUrl(value.mobile_image_url),
         target_url: targetUrl, alt_text: value.alt_text.trim().slice(0, 160),
         ends_at: endsAt,
+        event_ticket: issueAdEventTicket(value.id, value.placement, endsAt),
       };
     }
     return ads;

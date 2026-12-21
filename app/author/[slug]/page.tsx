@@ -1,3 +1,6 @@
+import { toArticleSummary } from "@/lib/article-language";
+import { cache } from "react";
+import SiteLogo from "@/app/SiteLogo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SponsoredBadge } from "../../SponsoredContent";
@@ -21,7 +24,7 @@ const authorTypes: Record<string, string> = {
   desk: "নিউজ ডেস্ক",
 };
 
-async function getAuthor(slug: string) {
+const getAuthor = cache(async (slug: string) => {
   const supabase = getSupabase();
   if (!supabase) return null;
 
@@ -35,13 +38,20 @@ async function getAuthor(slug: string) {
   if (error || !data) return null;
 
   return data;
+});
+
+function pageNumber(value: string | string[] | undefined) {
+  const page = Number(typeof value === "string" ? value : value?.[0] || 1);
+  return Number.isSafeInteger(page) && page > 0 && page <= 100000 ? page : 1;
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+    searchParams: Promise<{ page?: string | string[] }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const author = await getAuthor(params.slug);
 
   if (!author) {
@@ -51,12 +61,13 @@ export async function generateMetadata({
     };
   }
 
-  const title = `${author.display_name} | NEWSBLOOM BD`;
+  const page = pageNumber((await props.searchParams).page);
+  const title = page > 1 ? `${author.display_name} — পৃষ্ঠা ${page}` : author.display_name;
   const description = author.bio ||
     `${author.display_name}-এর পরিচিতি ও প্রকাশিত সংবাদ।`;
 
   const url =
-    `${SITE_URL}/author/${encodeURIComponent(author.slug)}`;
+    `${SITE_URL}/author/${encodeURIComponent(author.slug)}` + (page > 1 ? `?page=${page}` : "");
 
   return {
     title,
@@ -88,13 +99,14 @@ function formatDate(date: string | null) {
   }).format(parsed);
 }
 
-export default async function AuthorPage({
-  params,
-  searchParams,
-}: {
-  params: { slug: string };
-  searchParams: { page?: string };
-}) {
+export default async function AuthorPage(
+  props: {
+    params: Promise<{ slug: string }>;
+    searchParams: Promise<{ page?: string | string[] }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const author = await getAuthor(params.slug);
 
   if (!author) notFound();
@@ -103,12 +115,7 @@ export default async function AuthorPage({
   if (!supabase) notFound();
 
   const pageSize = 12;
-  const requestedPage = Number(searchParams.page || 1);
-
-  const page = Number.isSafeInteger(requestedPage)
-    && requestedPage > 0
-    && requestedPage <= 100000
-    ? requestedPage : 1;
+  const page = pageNumber(searchParams.page);
 
   const start = (page - 1) * pageSize;
 
@@ -127,7 +134,7 @@ export default async function AuthorPage({
     .order("created_at", { ascending: false })
     .range(start, start + pageSize - 1);
 
-  const stories = data || [];
+  const stories = (data || []).map(toArticleSummary);
   const total = count || 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const profileUrl = `/author/${encodeURIComponent(author.slug)}`;
@@ -140,10 +147,7 @@ export default async function AuthorPage({
 
       <div className="nb-author-masthead">
         <Link href="/">
-          <img
-            src="/newsbloom-bd-logo.png"
-            alt="NEWSBLOOM BD"
-          />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
 
         <Link href="/"><LocalText bn="প্রচ্ছদ" en="Home" /></Link>
@@ -295,6 +299,7 @@ export default async function AuthorPage({
           <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
           <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
           <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+          <Link href="/privacy"><LocalText bn="গোপনীয়তা নীতি" en="Privacy Policy" /></Link>
         </div>
       </footer>
 

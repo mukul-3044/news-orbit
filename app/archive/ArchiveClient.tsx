@@ -1,5 +1,9 @@
 "use client";
 
+import { toArticleSummary } from "@/lib/article-language";
+
+import SiteLogo from "@/app/SiteLogo";
+
 import Image from "next/image";
 import Link from "next/link";
 import { SponsoredBadge } from "../SponsoredContent";
@@ -15,6 +19,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 
 type Story = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string;
   slug: string;
@@ -79,7 +84,7 @@ const categoryNames: Record<string, string> = {
 };
 
 const categoryValues: Record<string, string[]> = {
-  "agriculture-rural-economy": ["agriculture", "fisheries", "livestock"],
+  "agriculture-rural-economy": ["agriculture", "fisheries", "livestock", "agriculture-rural-economy"],
   international: ["international", "world"],
   science: ["science", "technology"],
 };
@@ -188,7 +193,7 @@ export default function ArchiveClient({
         setStories([]);
         setTotalCount(0);
       } else {
-        setStories((data || []) as Story[]);
+        setStories((data || []).map(toArticleSummary) as Story[]);
         setTotalCount(count || 0);
       }
 
@@ -232,7 +237,7 @@ export default function ArchiveClient({
 
       <header>
         <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD Home">
-          <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
         <Link href="/search" className="archive-search-link">
           {t("সংবাদ খুঁজুন ⌕", "Search News ⌕")}
@@ -410,6 +415,7 @@ export default function ArchiveClient({
           <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
           <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
           <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+          <Link href="/privacy"><LocalText bn="গোপনীয়তা নীতি" en="Privacy Policy" /></Link>
         </div>
         <small>© NEWSBLOOM BD. All rights reserved.</small>
       </footer>

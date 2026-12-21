@@ -1,21 +1,16 @@
-import type { Metadata } from "next";
+import SiteLogo from "@/app/SiteLogo";
+import { publicPageMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { LocalText, LanguageSwitch } from "../Bilingual";
 
-export const metadata: Metadata = {
-  title: "সম্পাদকীয় নীতিমালা | Editorial Policy",
-  description: "Editorial Policy — NEWSBLOOM BD",
-  alternates: {
-    canonical: "https://www.newsbloombd.com/editorial-policy",
-  },
-};
+export const metadata = publicPageMetadata("/editorial-policy", "সম্পাদকীয় নীতিমালা | Editorial Policy", "NEWSBLOOM BD-এর নির্ভুলতা, নিরপেক্ষতা, সংশোধন, অনুবাদ ও বিজ্ঞাপন নীতিমালা।");
 
 export default function Page() {
   return (
     <main className="nb-info-page">
       <div className="nb-info-header">
         <Link href="/">
-          <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
         <LanguageSwitch />
       </div>
@@ -39,6 +34,7 @@ export default function Page() {
         <Link href="/about"><LocalText bn="আমাদের সম্পর্কে" en="About Us" /></Link>
         <Link href="/contact"><LocalText bn="যোগাযোগ" en="Contact" /></Link>
         <Link href="/editorial-policy"><LocalText bn="সম্পাদকীয় নীতিমালা" en="Editorial Policy" /></Link>
+        <Link href="/privacy"><LocalText bn="গোপনীয়তা নীতি" en="Privacy Policy" /></Link>
       </footer>
     </main>
   );

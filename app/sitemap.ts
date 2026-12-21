@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/about` },
     { url: `${SITE_URL}/contact` },
     { url: `${SITE_URL}/editorial-policy` },
+    { url: `${SITE_URL}/privacy` },
     ...categories.map((slug) => ({
       url: `${SITE_URL}/category/${slug}`,
     })),
@@ -45,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (let start = 0; ; start += pageSize) {
     const { data, error } = await supabase
       .from("stories")
-      .select("id,slug,title_en,excerpt_bn,excerpt_en,body_en")
+      .select("id,slug,title_en,excerpt_bn,excerpt_en,body_en,published_at,updated_at,created_at")
       .eq("status", "published")
       .order("id", { ascending: true })
       .range(start, start + pageSize - 1);
@@ -56,15 +57,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     for (const story of data || []) {
       if (story.slug) {
-        articleRoutes.push({
-          url: `${SITE_URL}/news/${encodeURIComponent(story.slug)}`,
-        });
+        const bn = `${SITE_URL}/news/${encodeURIComponent(story.slug)}`;
+        const en = `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`;
+        const translated = hasEnglishTranslation(story);
+        const times = [story.published_at, story.updated_at, story.created_at]
+          .filter(Boolean).map(value => Date.parse(value)).filter(Number.isFinite);
+        const lastModified = times.length ? new Date(Math.max(...times)) : undefined;
+        const alternates = translated ? { languages: { bn, en, "x-default": bn } } : undefined;
+        articleRoutes.push({ url: bn, lastModified, alternates });
 
-        if (hasEnglishTranslation(story)) {
-          articleRoutes.push({
-            url: `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`,
-          });
-        }
+        if (translated) articleRoutes.push({ url: en, lastModified, alternates });
       }
     }
 

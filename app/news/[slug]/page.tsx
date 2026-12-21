@@ -1,3 +1,4 @@
+import { issueViewTicket } from "@/lib/article-view-ticket";
 import type { Metadata } from "next";
 import ArticleContent from "./ArticleContent";
 import { notFound } from "next/navigation";
@@ -63,11 +64,12 @@ type ArticleAuthor = {
   bio: string | null;
 };
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const story = await getStory(params.slug);
 
   if (!story) {
@@ -124,11 +126,12 @@ export async function generateMetadata({
   };
 }
 
-export default async function NewsArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function NewsArticlePage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const story = await getStory(params.slug);
 
   if (!story) notFound();
@@ -156,7 +159,7 @@ export default async function NewsArticlePage({
 
   const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    "@type": story.is_sponsored ? "Article" : "NewsArticle",
     "@id": `${canonicalUrl}#article`,
     url: canonicalUrl,
     headline: story.title_bn || story.title_en,
@@ -209,6 +212,7 @@ export default async function NewsArticlePage({
 
       <ArticleContent
         story={story}
+        viewTicket={issueViewTicket(story.slug)}
         relatedStories={relatedStories}
         ads={ads}
         canonicalUrl={canonicalUrl}

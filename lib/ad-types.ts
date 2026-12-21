@@ -12,6 +12,7 @@ export type PublicAd = {
   target_url: string;
   alt_text: string;
   ends_at: string | null;
+  event_ticket?: string | null;
 };
 export type PublicAds = Partial<Record<AdPlacement, PublicAd>>;
 

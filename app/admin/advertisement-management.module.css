@@ -48,3 +48,23 @@
 @media (max-width: 640px) {
   .previews { grid-template-columns: minmax(0, 1fr); }
 }
+
+.performance {
+  margin: 24px 0;
+  border: 1px solid #dce5de;
+  border-radius: 6px;
+  padding: 16px;
+  background: #fff;
+}
+.performance .tableWrap table {
+  min-width: 430px;
+}
+.performance .listHeading {
+  margin-bottom: 6px;
+}
+.performance .stats {
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  .performance { padding: 10px; }
+}
