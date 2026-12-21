@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
 import styles from "./advertisement-management.module.css";
+import AdPerformanceAnalytics from "./AdPerformanceAnalytics";
 
 const placements = {
   homepage_top: "হোমপেজ · শীর্ষ ব্যানার",
@@ -362,6 +363,8 @@ export default function AdvertisementManagement() {
       {loadError && <p className={styles.error} role="alert">Campaign ডেটা লোড হয়নি: {loadError}। Supabase-এ Advertisement ও Banner migration চালানো হয়েছে কি না যাচাই করুন।</p>}
       {actionError && <p className={styles.error} role="alert">{actionError}</p>}
       {notice && <p className="cmsMessage" role="status">{notice}</p>}
+
+      <AdPerformanceAnalytics />
 
       <form ref={formRef} className={"cmsForm " + styles.form} onSubmit={submit}>
         <h3>{editId ? "Campaign সম্পাদনা" : "নতুন Campaign"}</h3>

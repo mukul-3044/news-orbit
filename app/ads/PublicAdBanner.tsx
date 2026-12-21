@@ -1,15 +1,90 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { safeHttpsUrl, type PublicAd } from "@/lib/ad-types";
 import styles from "./public-ad-banner.module.css";
 
 type Props = { ad?: PublicAd; language: "bn" | "en" };
+type AdEvent = "impression" | "click";
+
+// Tracking is best effort and must never block navigation or banner rendering.
+function trackEvent(token: string, event: AdEvent) {
+  const send = () => fetch("/api/ad-event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, event }),
+    keepalive: true,
+    cache: "no-store",
+  });
+  // One retry for temporary failures; database uniqueness makes retry safe.
+  void send().then(response => {
+    if (response.status >= 500) window.setTimeout(() => { void send().catch(() => {}); }, 900);
+  }).catch(() => {
+    window.setTimeout(() => { void send().catch(() => {}); }, 900);
+  });
+}
 
 function Banner({ ad, language }: { ad: PublicAd; language: "bn" | "en" }) {
   const [expired, setExpired] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [imageReady, setImageReady] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const impressionSent = useRef(false);
+  const clickSent = useRef(false);
+
+  // Handle images that completed before React attached its onLoad listener.
+  useEffect(() => {
+    const image = imageRef.current;
+    if (image?.complete && image.naturalWidth > 0) setImageReady(true);
+  }, [fallback]);
+
+  useEffect(() => {
+    const ticket = ad.event_ticket;
+    const image = imageRef.current;
+    if (!ticket || !image || !imageReady || expired || failed || impressionSent.current ||
+      typeof IntersectionObserver === "undefined") return;
+
+    let visible = false;
+    let timer: number | undefined;
+    const clear = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+    };
+    const check = () => {
+      if (!visible || document.visibilityState !== "visible" || impressionSent.current) {
+        clear();
+        return;
+      }
+      if (timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (visible && document.visibilityState === "visible" && image.complete &&
+          image.naturalWidth > 0 && !impressionSent.current) {
+          impressionSent.current = true;
+          trackEvent(ticket, "impression");
+        }
+      }, 1000);
+    };
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1];
+      visible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= 0.5);
+      check();
+    }, { threshold: [0, 0.5] });
+    observer.observe(image);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clear();
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [ad.event_ticket, imageReady, expired, failed, fallback]);
+
+  function recordClick() {
+    if (!ad.event_ticket || clickSent.current) return;
+    clickSent.current = true;
+    trackEvent(ad.event_ticket, "click");
+  }
 
   useEffect(() => {
     if (!ad.ends_at) return;
@@ -38,14 +113,16 @@ function Banner({ ad, language }: { ad: PublicAd; language: "bn" | "en" }) {
       data-ad-placement={ad.placement}>
       <span className={styles.label}>{label}</span>
       <a className={styles.link} href={destination} target="_blank"
-        rel="sponsored nofollow noopener noreferrer">
+        rel="sponsored nofollow noopener noreferrer"
+        onClick={recordClick} onAuxClick={event => { if (event.button === 1) recordClick(); }}>
         <picture className={styles.creative} key={fallback ? "desktop" : "responsive"}>
           {!fallback && mobile && <source media="(max-width: 767px)" srcSet={mobile} />}
           {/* Campaign image URLs can be external HTTPS or public Supabase assets. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={desktop} alt={ad.alt_text} referrerPolicy="no-referrer"
+          <img ref={imageRef} src={desktop} alt={ad.alt_text} referrerPolicy="no-referrer"
             loading={ad.placement === "homepage_top" ? "eager" : "lazy"}
-            decoding="async" onError={() => {
+            decoding="async" onLoad={() => setImageReady(true)} onError={() => {
+              setImageReady(false);
               if (mobile && !fallback) setFallback(true);
               else setFailed(true);
             }} />
@@ -57,6 +134,6 @@ function Banner({ ad, language }: { ad: PublicAd; language: "bn" | "en" }) {
 
 export default function PublicAdBanner({ ad, language }: Props) {
   if (!ad) return null;
-  return <Banner key={[ad.id, ad.image_url, ad.mobile_image_url, ad.ends_at].join(":")}
+  return <Banner key={[ad.id, ad.image_url, ad.mobile_image_url, ad.ends_at, ad.event_ticket].join(":")}
     ad={ad} language={language} />;
 }
