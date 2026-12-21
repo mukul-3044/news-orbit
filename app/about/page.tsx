@@ -1,21 +1,16 @@
-import type { Metadata } from "next";
+import SiteLogo from "@/app/SiteLogo";
+import { publicPageMetadata } from "@/lib/site-metadata";
 import Link from "next/link";
 import { LocalText, LanguageSwitch } from "../Bilingual";
 
-export const metadata: Metadata = {
-  title: "আমাদের সম্পর্কে | About Us",
-  description: "About Us — NEWSBLOOM BD",
-  alternates: {
-    canonical: "https://www.newsbloombd.com/about",
-  },
-};
+export const metadata = publicPageMetadata("/about", "আমাদের সম্পর্কে | About Us", "NEWSBLOOM BD-এর লক্ষ্য, সংবাদ প্রকাশনা ও দায়িত্বশীল সাংবাদিকতা সম্পর্কে জানুন।");
 
 export default function Page() {
   return (
     <main className="nb-info-page">
       <div className="nb-info-header">
         <Link href="/">
-          <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
         <LanguageSwitch />
       </div>

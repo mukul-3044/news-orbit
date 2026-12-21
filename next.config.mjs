@@ -13,6 +13,7 @@ const nextConfig = {
   images: {
     remotePatterns,
     formats: ["image/webp"],
+    qualities: [65, 75],
     minimumCacheTTL: 86400,
   },
 };

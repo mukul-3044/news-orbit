@@ -1,5 +1,7 @@
 "use client";
 
+import SiteLogo from "@/app/SiteLogo";
+
 import { useEffect } from "react";
 
 import Link from "next/link";
@@ -34,6 +36,7 @@ type Story = {
 };
 
 type RelatedStory = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string | number;
   slug: string;
@@ -252,10 +255,7 @@ export default function ArticleContent({
 
       <div className="article-new-masthead">
         <Link href="/" aria-label="NEWSBLOOM BD">
-          <img
-            src="/newsbloom-bd-logo.png"
-            alt="NEWSBLOOM BD"
-          />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
 
         <div className="nb-article-actions">

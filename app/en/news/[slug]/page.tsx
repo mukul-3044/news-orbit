@@ -102,7 +102,7 @@ export default async function EnglishArticlePage(
 
   const schema = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    "@type": story.is_sponsored ? "Article" : "NewsArticle",
     "@id": `${canonicalUrl}#article`,
     url: canonicalUrl,
     headline: story.title_en,

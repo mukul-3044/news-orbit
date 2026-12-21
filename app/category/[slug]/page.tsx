@@ -1,3 +1,7 @@
+import { toArticleSummary } from "@/lib/article-language";
+import type { Metadata } from "next";
+import { publicPageMetadata } from "@/lib/site-metadata";
+import SiteLogo from "@/app/SiteLogo";
 import Link from "next/link";
 import { SponsoredBadge } from "../../SponsoredContent";
 import ArticleLink from "../../ArticleLink";
@@ -14,6 +18,7 @@ import { getSupabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 type Story = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string;
   slug: string;
@@ -54,7 +59,7 @@ const categoryConfig: Record<
     english: "AGRICULTURE & RURAL ECONOMY",
     description:
       "কৃষি, মৎস্য, প্রাণিসম্পদ, খাদ্য নিরাপত্তা, প্রযুক্তি ও গ্রামীণ অর্থনীতির সংবাদ।",
-    keys: ["agriculture", "fisheries", "livestock"],
+    keys: ["agriculture", "fisheries", "livestock", "agriculture-rural-economy"],
   },
   business: {
     title: "ব্যবসা-বাণিজ্য",
@@ -121,6 +126,13 @@ const englishDescriptions: Record<string, string> = {
   education: "Education, examinations, admissions, institutions and education policies.",
 };
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  if (!Object.hasOwn(categoryConfig, slug)) return { title: "বিভাগ পাওয়া যায়নি", robots: { index: false, follow: false } };
+  const category = categoryConfig[slug];
+  return publicPageMetadata("/category/" + encodeURIComponent(slug), category.title, category.description);
+}
+
 function formatDate(date: string | null) {
   if (!date) return "সর্বশেষ";
   const parsed = new Date(date);
@@ -139,9 +151,8 @@ export default async function CategoryPage(
   }
 ) {
   const params = await props.params;
+  if (!Object.hasOwn(categoryConfig, params.slug)) notFound();
   const category = categoryConfig[params.slug];
-
-  if (!category) notFound();
 
   const supabase = getSupabase();
 
@@ -171,7 +182,7 @@ export default async function CategoryPage(
     );
   }
 
-  const stories = (data || []) as Story[];
+  const stories = (data || []).map(toArticleSummary) as Story[];
 
   return (
     <>
@@ -182,7 +193,7 @@ export default async function CategoryPage(
 
       <header>
         <Link href="/" className="site-logo" aria-label="NEWSBLOOM BD Home">
-          <img src="/newsbloom-bd-logo.png" alt="NEWSBLOOM BD" />
+          <SiteLogo alt="NEWSBLOOM BD" />
         </Link>
         <Link href="/search">
           <LocalText

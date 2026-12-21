@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
+import { toArticleSummary } from "@/lib/article-language";
+import { publicPageMetadata } from "@/lib/site-metadata";
 import ArchiveClient from "./ArchiveClient";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  alternates: {
-    canonical: "/archive",
-  },
-};
+export const metadata = publicPageMetadata("/archive", "সংবাদ আর্কাইভ | News Archive", "বিভাগ ও প্রকাশের তারিখ অনুযায়ী NEWSBLOOM BD-এর প্রকাশিত পুরোনো সংবাদ খুঁজুন।");
 
 type Story = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string;
   slug: string;
@@ -46,7 +44,7 @@ export default async function ArchivePage() {
 
     return (
       <ArchiveClient
-        initialStories={(data || []) as Story[]}
+        initialStories={(data || []).map(toArticleSummary) as Story[]}
         initialTotalCount={count || 0}
       />
     );

@@ -48,10 +48,6 @@ export const metadata: Metadata = {
     "বাংলাদেশের সর্বশেষ সংবাদ",
   ],
 
-  alternates: {
-    canonical: "/",
-  },
-
   icons: {
     icon: "/newsbloom-bd-favicon.png",
     shortcut: "/newsbloom-bd-favicon.png",
@@ -66,6 +62,7 @@ export const metadata: Metadata = {
     title: "NEWSBLOOM BD | See Beyond the Headlines",
     description:
       "বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ, তথ্য ও বিশ্লেষণ।",
+    images: ["/newsbloom-bd-logo.png"],
   },
 
   twitter: {
@@ -73,6 +70,7 @@ export const metadata: Metadata = {
     title: "NEWSBLOOM BD | See Beyond the Headlines",
     description:
       "বাংলাদেশ ও বিশ্বের সর্বশেষ সংবাদ, তথ্য ও বিশ্লেষণ।",
+    images: ["/newsbloom-bd-logo.png"],
   },
 
   robots: {

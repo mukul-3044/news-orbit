@@ -1,10 +1,14 @@
+import { toArticleSummary } from "@/lib/article-language";
+import type { Metadata } from "next";
 import HomeClient from "./HomeClient";
 import { getPublicAds } from "@/lib/public-ads";
 import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 type Story = {
+  has_english_translation?: boolean;
   is_sponsored: boolean;
   id: string;
   slug: string;
@@ -45,7 +49,7 @@ export default async function HomePage() {
 
     if (error) throw error;
 
-    return <HomeClient initialStories={(data || []) as Story[]} initialAds={await adsPromise} />;
+    return <HomeClient initialStories={(data || []).map(toArticleSummary) as Story[]} initialAds={await adsPromise} />;
   } catch (error) {
     const message =
       error && typeof error === "object" && "message" in error

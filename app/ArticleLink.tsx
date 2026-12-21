@@ -11,6 +11,7 @@ type Story = {
   excerpt_bn?: string | null;
   excerpt_en?: string | null;
   body_en?: string | null;
+  has_english_translation?: boolean;
 };
 
 type Props = Omit<ComponentProps<typeof Link>, "href"> & {

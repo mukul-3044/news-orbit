@@ -158,7 +158,7 @@ export default async function NewsArticlePage(
 
   const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "NewsArticle",
+    "@type": story.is_sponsored ? "Article" : "NewsArticle",
     "@id": `${canonicalUrl}#article`,
     url: canonicalUrl,
     headline: story.title_bn || story.title_en,
