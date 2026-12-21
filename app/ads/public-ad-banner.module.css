@@ -1,0 +1,50 @@
+.slot {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  font-family: inherit;
+  white-space: normal;
+}
+.label {
+  font-size: 11px;
+  line-height: 1.2;
+  color: #596860;
+  text-align: center;
+  letter-spacing: .035em;
+  font-weight: 500;
+}
+.link {
+  display: block;
+  max-width: 100%;
+  border: 1px solid #e2e9e4;
+  border-radius: 5px;
+  background: #f7f9f7;
+  overflow: hidden;
+}
+.link:focus-visible {
+  outline: 3px solid #08785a;
+  outline-offset: 3px;
+}
+.creative { width: 100%; display: block; }
+.creative img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.top { max-width: 970px; margin-bottom: 22px; }
+.top .creative { aspect-ratio: 970 / 250; }
+.standard { max-width: 728px; margin: 22px auto; }
+.standard .creative { aspect-ratio: 728 / 90; }
+.articleTop { max-width: 728px; margin: 22px auto; }
+.articleTop .creative { aspect-ratio: 728 / 90; }
+.sidebar { max-width: 300px; }
+.sidebar .creative { aspect-ratio: 300 / 250; }
+@media (max-width: 767px) {
+  .top { max-width: 320px; margin-bottom: 16px; }
+  .top .creative { aspect-ratio: 320 / 100; }
+  .standard { max-width: 300px; margin: 16px auto; }
+  .standard .creative { aspect-ratio: 300 / 250; }
+  .articleTop { max-width: 320px; margin: 16px auto; }
+  .articleTop .creative { aspect-ratio: 320 / 100; }
+}

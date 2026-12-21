@@ -3,6 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import ArticleLink from "./ArticleLink";
+import { SponsoredBadge } from "./SponsoredContent";
+import PublicAdBanner from "./ads/PublicAdBanner";
+import type { PublicAds } from "@/lib/ad-types";
 import { useLanguage } from "./LanguageProvider";
 import styles from "./homepage.module.css";
 import { useEffect, useState } from "react";
@@ -28,6 +31,7 @@ const cats = [
 ];
 
 type Story = {
+  is_sponsored: boolean;
   id: string;
   slug: string;
   title_bn: string;
@@ -141,7 +145,7 @@ function NewsCard({story, lang}: {story: Story; lang: Language}) {
   return <article className={styles.card}><ArticleLink story={story} language={lang}>
     <Picture story={story} lang={lang} />
     <div className={styles.meta}><span>{labelOf(story.category, lang)}</span><time dateTime={story.published_at || story.created_at}>{formatDate(story.published_at || story.created_at, lang)}</time></div>
-    <h3>{titleOf(story, lang)}</h3>
+    <h3><SponsoredBadge sponsored={story.is_sponsored} language={lang} />{titleOf(story, lang)}</h3>
     {excerptOf(story, lang) && <p>{excerptOf(story, lang)}</p>}
   </ArticleLink></article>;
 }
@@ -149,9 +153,11 @@ function NewsCard({story, lang}: {story: Story; lang: Language}) {
 export default function Home({
   initialStories,
   initialError = "",
+  initialAds = {},
 }: {
   initialStories: Story[];
   initialError?: string;
+  initialAds?: PublicAds;
 }) {
   const stories = initialStories;
 
@@ -261,7 +267,7 @@ export default function Home({
         const { data: articles, error } = await supabase
           .from("stories")
           .select(
-            "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,status,is_breaking,published_at,created_at"
+            "id,slug,title_bn,title_en,excerpt_bn,excerpt_en,category,image_url,status,is_breaking,published_at,created_at,is_sponsored"
           )
           .eq("status", "published")
           .in("slug", slugs);
@@ -280,7 +286,7 @@ export default function Home({
         ) =>
           rows.flatMap(row => {
             const story = articleMap.get(row.slug);
-            return story
+            return story && !story.is_sponsored
               ? [{
                   ...story,
                   viewCount: Number(row.views) || 0,
@@ -308,9 +314,11 @@ export default function Home({
   }, []);
 
   const t = (bn: string, en: string) => lang === "bn" ? bn : en;
-  const featured = stories[0];
-  const breaking = stories.filter(story => story.is_breaking);
-  const filtered = filter === "all" ? stories : stories.filter(story => cats.find(c => c.slug === filter)?.keys.includes(story.category?.toLowerCase()));
+  const editorialStories = stories.filter(story => !story.is_sponsored);
+  const sponsoredStories = stories.filter(story => story.is_sponsored);
+  const featured = editorialStories[0];
+  const breaking = editorialStories.filter(story => story.is_breaking);
+  const filtered = filter === "all" ? editorialStories : editorialStories.filter(story => cats.find(c => c.slug === filter)?.keys.includes(story.category?.toLowerCase()));
   return <div className={styles.home} lang={lang}>
     <div className={styles.topBar}><div className={styles.shell + " " + styles.topInner}>
       <div className={styles.dateClock}>
@@ -337,19 +345,37 @@ export default function Home({
       <section className={styles.breaking} aria-label={t("ব্রেকিং নিউজ", "Breaking news")}><b>{t("ব্রেকিং নিউজ", "BREAKING")}</b><div className={styles.ticker}>
         {breaking.length ? <div className={styles.track}>{[0,1].map(copy => <div className={styles.tickerGroup} key={copy} aria-hidden={copy === 1}>{breaking.map(story => <ArticleLink story={story} language={lang} key={story.id} tabIndex={copy === 1 ? -1 : undefined}>{titleOf(story,lang)}</ArticleLink>)}</div>)}</div> : <span>{t("সর্বশেষ সংবাদ ও গুরুত্বপূর্ণ আপডেট", "Latest news and important updates")}</span>}
       </div></section>
+      <PublicAdBanner ad={initialAds.homepage_top} language={lang} />
       {error && <p role="alert" className={styles.notice}>{t("সংবাদ লোড করা যায়নি: ", "Unable to load news: ")}{error}</p>}
       {loading && <p role="status" className={styles.notice}>{t("সংবাদ লোড হচ্ছে…", "Loading news…")}</p>}
       {!loading && !error && !stories.length && <p className={styles.notice}>{t("এখনো কোনো প্রকাশিত সংবাদ নেই।", "No published articles yet.")}</p>}
       {featured && <section className={styles.hero} aria-label={t("প্রধান সংবাদ", "Top stories")}>
         <article className={styles.lead}><ArticleLink story={featured} language={lang}><Picture story={featured} lang={lang} lead/><div className={styles.leadText}><span className={styles.leadTag}>{labelOf(featured.category,lang)}</span><h1>{titleOf(featured,lang)}</h1>{excerptOf(featured,lang) && <p>{excerptOf(featured,lang)}</p>}<time dateTime={featured.published_at || featured.created_at}>{formatDate(featured.published_at || featured.created_at,lang)}</time></div></ArticleLink></article>
-        <div className={styles.support}>{stories.slice(1,5).map(story => <article key={story.id}><ArticleLink story={story} language={lang}><Picture story={story} lang={lang}/><div><span>{labelOf(story.category,lang)}</span><h2>{titleOf(story,lang)}</h2><time dateTime={story.published_at || story.created_at}>{formatDate(story.published_at || story.created_at,lang)}</time></div></ArticleLink></article>)}</div>
-        <aside className={styles.brief}><h2>{t("সংবাদ সংক্ষেপ", "News briefing")}</h2><ol>{stories.slice(5,10).map(story => <li key={story.id}><ArticleLink story={story} language={lang}>{titleOf(story,lang)}</ArticleLink></li>)}</ol>{stories.length <= 5 && <p>{t("আরও সংবাদ শিগগিরই", "More stories coming soon")}</p>}<Link className={styles.more} href="/archive">{t("সব সংবাদ", "All news")} →</Link></aside>
+        <div className={styles.support}>{editorialStories.slice(1,5).map(story => <article key={story.id}><ArticleLink story={story} language={lang}><Picture story={story} lang={lang}/><div><span>{labelOf(story.category,lang)}</span><h2>{titleOf(story,lang)}</h2><time dateTime={story.published_at || story.created_at}>{formatDate(story.published_at || story.created_at,lang)}</time></div></ArticleLink></article>)}</div>
+        <div className={styles.heroRail}>
+        <aside className={styles.brief}><h2>{t("সংবাদ সংক্ষেপ", "News briefing")}</h2><ol>{editorialStories.slice(5,10).map(story => <li key={story.id}><ArticleLink story={story} language={lang}>{titleOf(story,lang)}</ArticleLink></li>)}</ol>{editorialStories.length <= 5 && <p>{t("আরও সংবাদ শিগগিরই", "More stories coming soon")}</p>}<Link className={styles.more} href="/archive">{t("সব সংবাদ", "All news")} →</Link></aside>
+          <PublicAdBanner ad={initialAds.homepage_sidebar} language={lang} />
+        </div>
       </section>}
       <section id="news" className={styles.section}><div className={styles.sectionHead}><h2>{t("সর্বশেষ সংবাদ", "Latest news")}</h2><Link href="/archive">{t("সব দেখুন", "View all")} →</Link></div>
         <div className={styles.filters} aria-label={t("বিভাগ নির্বাচন", "Filter by category")}><button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>{t("সব", "All")}</button>{cats.map(c => <button key={c.slug} type="button" aria-pressed={filter === c.slug} onClick={() => setFilter(c.slug)}>{t(c.label,labelOf(c.slug,"en"))}</button>)}</div>
         <div className={styles.grid}>{filtered.slice(0,8).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div>
         {!loading && !error && filter !== "all" && !filtered.length && <p className={styles.notice}>{t("এই বিভাগে সাম্প্রতিক সংবাদ নেই।", "No recent stories in this category.")}</p>}
       </section>
+      {stories.length > 0 && <PublicAdBanner ad={initialAds.homepage_feed} language={lang} />}
+
+      {sponsoredStories.length > 0 && (
+        <section className={styles.section + " " + styles.sponsoredSection}
+          aria-label={t("স্পনসর্ড কনটেন্ট", "Sponsored Content")}>
+          <div className={styles.sectionHead}>
+            <h2>{t("স্পনসর্ড কনটেন্ট", "Sponsored Content")}</h2>
+            <small>{t("অর্থপ্রদত্ত", "Paid promotion")}</small>
+          </div>
+          <div className={styles.grid}>
+            {sponsoredStories.slice(0, 4).map(story => <NewsCard key={story.id} story={story} lang={lang} />)}
+          </div>
+        </section>
+      )}
 
       {(popular.today.length > 0 ||
         popular.week.length > 0 ||
@@ -393,8 +419,8 @@ export default function Home({
         </section>
       )}
 
-      <section className={styles.rural}><div className={styles.sectionHead}><div><small>{t("বিশেষ সংবাদ", "SPECIAL COVERAGE")}</small><h2>{t("কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy")}</h2></div><Link href="/category/agriculture-rural-economy">{t("সব দেখুন", "View all")} →</Link></div><p>{t("উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।", "Production, technology, climate and rural economy.")}</p><div className={styles.ruralLinks}>{[["কৃষি","Agriculture","agriculture"],["মৎস্য","Fisheries","fisheries"],["প্রাণিসম্পদ","Livestock","livestock"]].map(([bn,en,key]) => <Link key={key} href="/category/agriculture-rural-economy">{t(bn,en)} <span>↗</span></Link>)}</div><div className={styles.grid}>{stories.filter(s => ["agriculture","fisheries","livestock"].includes(s.category?.toLowerCase())).slice(0,4).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section>
-      {cats.filter(c => c.slug !== "agriculture-rural-economy").map(c => { const items = stories.filter(s => c.keys.includes(s.category?.toLowerCase())).slice(0,4); return items.length ? <section key={c.slug} className={styles.section}><div className={styles.sectionHead}><h2>{t(c.label,labelOf(c.slug,"en"))}</h2><Link href={`/category/${c.slug}`}>{t("সব দেখুন", "View all")} →</Link></div><div className={styles.grid}>{items.map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section> : null;})}
+      <section className={styles.rural}><div className={styles.sectionHead}><div><small>{t("বিশেষ সংবাদ", "SPECIAL COVERAGE")}</small><h2>{t("কৃষি ও গ্রামীণ অর্থনীতি", "Agriculture & Rural Economy")}</h2></div><Link href="/category/agriculture-rural-economy">{t("সব দেখুন", "View all")} →</Link></div><p>{t("উৎপাদন, প্রযুক্তি, জলবায়ু ও গ্রামীণ অর্থনীতির সংবাদ।", "Production, technology, climate and rural economy.")}</p><div className={styles.ruralLinks}>{[["কৃষি","Agriculture","agriculture"],["মৎস্য","Fisheries","fisheries"],["প্রাণিসম্পদ","Livestock","livestock"]].map(([bn,en,key]) => <Link key={key} href="/category/agriculture-rural-economy">{t(bn,en)} <span>↗</span></Link>)}</div><div className={styles.grid}>{editorialStories.filter(s => ["agriculture","fisheries","livestock"].includes(s.category?.toLowerCase())).slice(0,4).map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section>
+      {cats.filter(c => c.slug !== "agriculture-rural-economy").map(c => { const items = editorialStories.filter(s => c.keys.includes(s.category?.toLowerCase())).slice(0,4); return items.length ? <section key={c.slug} className={styles.section}><div className={styles.sectionHead}><h2>{t(c.label,labelOf(c.slug,"en"))}</h2><Link href={`/category/${c.slug}`}>{t("সব দেখুন", "View all")} →</Link></div><div className={styles.grid}>{items.map(story => <NewsCard key={story.id} story={story} lang={lang}/>)}</div></section> : null;})}
       <section className={styles.directory}><h2>{t("দেশ ও বিশ্ব", "Explore the newsroom")}</h2><div>{cats.map(c => <Link key={c.slug} href={`/category/${c.slug}`}>{t(c.label,labelOf(c.slug,"en"))} <span>↗</span></Link>)}</div></section>
     </main>
     <footer className={styles.footer}><div className={styles.shell + " " + styles.footerInner}><div><strong>NEWSBLOOM BD</strong><p>SEE BEYOND THE HEADLINES</p><small>© NEWSBLOOM BD. All rights reserved.</small></div><div><Link href="/">{t("প্রচ্ছদ", "Home")}</Link><Link href="/search">{t("সার্চ", "Search")}</Link><Link href="/archive">{t("সংবাদ আর্কাইভ", "Archive")}</Link></div></div><div className="nb-footer-links">

@@ -3113,3 +3113,45 @@ footer small {
     height: 180px;
   }
 }
+
+/* Commercial content must remain visually distinguishable from editorial news. */
+.nb-sponsored-badge {
+  display: inline-block;
+  vertical-align: middle;
+  margin-inline-end: 7px;
+  padding: 3px 7px;
+  border: 1px solid #dfbd73;
+  border-radius: 4px;
+  background: #fff2d4;
+  color: #704600 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.35;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.nb-sponsor-disclosure {
+  display: grid;
+  gap: 5px;
+  margin: 15px 0;
+  padding: 14px 17px;
+  background: #fff7e6;
+  border: 1px solid #e7cf9d;
+  border-left: 4px solid #b37b1a;
+  border-radius: 4px;
+  color: #654719;
+  overflow-wrap: anywhere;
+}
+.nb-sponsor-disclosure strong { font-size: 14px; font-weight: 700; color: #704600; }
+.nb-sponsor-disclosure p { margin: 0; font-size: 14px; line-height: 1.6; }
+.nb-sponsor-disclosure a { color: #704600; font-size: 13px; font-weight: 700; text-decoration: underline; width: fit-content; }
+.nb-sponsor-editor {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e7cf9d;
+  border-radius: 5px;
+  background: #fffaf0;
+}
+.nb-sponsor-editor h3 { margin: 0; color: #704600; }
+.nb-sponsor-editor small { color: #654719; line-height: 1.6; }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import ArticleContent from "../../../news/[slug]/ArticleContent";
 import { getStory, getRelatedStories } from "@/lib/article-data";
+import { getPublicAds } from "@/lib/public-ads";
 import { hasEnglishTranslation } from "@/lib/article-language";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ export async function generateMetadata({
   }
 
   const title = story.title_en!.trim();
+  const displayTitle = story.is_sponsored ? "Sponsored: " + title : title;
 
   const description =
     story.excerpt_en?.trim() ||
@@ -37,7 +39,7 @@ export async function generateMetadata({
     `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`;
 
   return {
-    title,
+    title: displayTitle,
     description,
 
     alternates: {
@@ -55,7 +57,7 @@ export async function generateMetadata({
       alternateLocale: ["bn_BD"],
       url: enUrl,
       siteName: SITE_NAME,
-      title,
+      title: displayTitle,
       description,
       publishedTime: story.published_at || story.created_at,
       authors: [story.authorName],
@@ -68,7 +70,7 @@ export async function generateMetadata({
       card: story.image_url
         ? "summary_large_image"
         : "summary",
-      title,
+      title: displayTitle,
       description,
       images: story.image_url
         ? [story.image_url]
@@ -88,10 +90,10 @@ export default async function EnglishArticlePage({
     notFound();
   }
 
-  const relatedStories = await getRelatedStories(
-    story.category,
-    story.slug
-  );
+  const [relatedStories, ads] = await Promise.all([
+    getRelatedStories(story.category, story.slug),
+    story.is_sponsored ? Promise.resolve({}) : getPublicAds(["article_top", "article_inline", "article_bottom"]),
+  ]);
 
   const canonicalUrl =
     `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`;
@@ -148,6 +150,7 @@ export default async function EnglishArticlePage({
       <ArticleContent
         story={story}
         relatedStories={relatedStories}
+        ads={ads}
         canonicalUrl={canonicalUrl}
         pageLanguage="en"
       />
