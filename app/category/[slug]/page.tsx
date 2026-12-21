@@ -133,11 +133,12 @@ function formatDate(date: string | null) {
   }).format(parsed);
 }
 
-export default async function CategoryPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function CategoryPage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const category = categoryConfig[params.slug];
 
   if (!category) notFound();

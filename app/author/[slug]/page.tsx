@@ -37,11 +37,12 @@ async function getAuthor(slug: string) {
   return data;
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const author = await getAuthor(params.slug);
 
   if (!author) {
@@ -88,13 +89,14 @@ function formatDate(date: string | null) {
   }).format(parsed);
 }
 
-export default async function AuthorPage({
-  params,
-  searchParams,
-}: {
-  params: { slug: string };
-  searchParams: { page?: string };
-}) {
+export default async function AuthorPage(
+  props: {
+    params: Promise<{ slug: string }>;
+    searchParams: Promise<{ page?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const author = await getAuthor(params.slug);
 
   if (!author) notFound();

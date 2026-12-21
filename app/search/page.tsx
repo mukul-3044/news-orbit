@@ -92,11 +92,12 @@ function safeSearchTerm(value: string) {
     .slice(0, 100);
 }
 
-export default async function SearchPage({
-  searchParams,
-}: {
-  searchParams: { q?: string; category?: string; page?: string };
-}) {
+export default async function SearchPage(
+  props: {
+    searchParams: Promise<{ q?: string; category?: string; page?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const query = safeSearchTerm(searchParams.q || "");
   const selectedCategory = searchParams.category || "";
   const requestedPage = Number.parseInt(searchParams.page || "1", 10);

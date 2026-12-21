@@ -10,11 +10,12 @@ export const dynamic = "force-dynamic";
 const SITE_URL = "https://www.newsbloombd.com";
 const SITE_NAME = "NEWSBLOOM BD";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string };
-}): Promise<Metadata> {
+export async function generateMetadata(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+): Promise<Metadata> {
+  const params = await props.params;
   const story = await getStory(params.slug);
 
   if (!story || !hasEnglishTranslation(story)) {
@@ -79,11 +80,12 @@ export async function generateMetadata({
   };
 }
 
-export default async function EnglishArticlePage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function EnglishArticlePage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const story = await getStory(params.slug);
 
   if (!story || !hasEnglishTranslation(story)) {
