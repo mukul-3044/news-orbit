@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { adEventSecret } from "@/lib/ad-event-ticket";
 import { verifyViewTicket } from "@/lib/article-view-ticket";
 import { readBoundedJson } from "@/lib/bounded-json";
+import { analyticsClientKey, analyticsRateLimited } from "@/lib/analytics-rate-limit";
 
 export const runtime = "nodejs";
 const allowedSources = ["facebook", "whatsapp", "google", "direct", "other"] as const;
@@ -26,16 +27,18 @@ export async function POST(request: Request) {
 
   try {
     const supabase = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.rpc("nb_record_article_view", {
+    const { data, error } = await supabase.rpc("nb_record_limited_article_view", {
+      p_client_key: analyticsClientKey(request.headers, secret),
       p_event_id: ticket.id,
       p_slug: ticket.slug,
       p_source: source,
       p_expires_at: new Date(ticket.exp).toISOString(),
     });
-    if (error) {
-      console.error("Article tracking failed:", error.code);
+    if (error || typeof data !== "boolean") {
+      console.error("Article tracking failed:", error?.code ?? "invalid response");
       return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
     }
+    if (!data) return analyticsRateLimited();
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });

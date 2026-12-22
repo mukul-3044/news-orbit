@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { adEventSecret, verifyAdEventTicket } from "@/lib/ad-event-ticket";
 import { isAdPlacement } from "@/lib/ad-types";
 import { readBoundedJson } from "@/lib/bounded-json";
+import { analyticsClientKey, analyticsRateLimited } from "@/lib/analytics-rate-limit";
 
 export const runtime = "nodejs";
 const maxBodyBytes = 2048;
@@ -27,17 +28,19 @@ export async function POST(request: Request) {
 
   try {
     const supabase = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await supabase.rpc("nb_record_ad_event", {
+    const { data, error } = await supabase.rpc("nb_record_limited_ad_event", {
+      p_client_key: analyticsClientKey(request.headers, secret),
       p_campaign_id: ticket.campaign,
       p_placement: ticket.placement,
       p_event_type: event,
       p_event_id: ticket.id,
     });
-    if (error) {
-      console.error("Ad measurement failed:", error.code);
+    if (error || typeof data !== "boolean") {
+      console.error("Ad measurement failed:", error?.code ?? "invalid response");
       return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
     }
     // Duplicate and expired campaign events are harmless no-ops in the database.
+    if (!data) return analyticsRateLimited();
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Tracking unavailable" }, { status: 503 });
