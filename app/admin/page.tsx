@@ -18,6 +18,7 @@ import { translateToEnglish } from "@/lib/free-translate";
 
 type Story = {
   id: string;
+  author_id: string | null;
   title_bn: string;
   title_en: string;
   excerpt_bn: string | null;
@@ -165,7 +166,7 @@ const ALLOWED_TYPES = [
 ];
 
 const SELECT_FIELDS =
-  "id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,is_sponsored,sponsor_name,sponsor_url,published_at,created_at,byline_author_id";
+  "id,author_id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,is_sponsored,sponsor_name,sponsor_url,published_at,created_at,byline_author_id";
 
 const AUTHOR_TYPES = [
   ["reporter", "প্রতিবেদক"],
@@ -242,6 +243,7 @@ export default function AdminPage() {
   const canManage =
     profile?.role === "admin" || profile?.role === "editor";
 
+  const canEditStory = (story: Story) => canManage || (story.author_id === user?.id && ["draft", "rejected"].includes(story.status));
   const editingStory = stories.find(story => story.id === editingId);
   const isAdmin = profile?.role === "admin";
   const filteredStories = stories.filter(story =>
@@ -692,15 +694,19 @@ export default function AdminPage() {
   async function createStory(e: FormEvent) {
     e.preventDefault();
 
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const journalistDraft = profile?.role === "journalist" && submitter?.value === "draft";
+    const journalistStatus = journalistDraft ? "draft" : "pending";
+
     if (!supabase || !user || busy) return;
 
-    if (editingId && !canManage) {
+    if (editingId && (!editingStory || !canEditStory(editingStory))) {
       setMessage("সংবাদ Edit করার অনুমতি নেই।");
       return;
     }
 
-    if (imageFile && profile?.role !== "admin") {
-      setMessage("শুধু Admin সংবাদে ছবি Upload করতে পারবেন।");
+    if (imageFile && !["admin", "editor", "journalist"].includes(profile?.role || "")) {
+      setMessage("আপনার অ্যাকাউন্টে ছবি Upload করার অনুমতি নেই।");
       return;
     }
 
@@ -771,6 +777,7 @@ export default function AdminPage() {
             ...sponsorFields,
             image_url: uploaded?.url || existingImageUrl,
             byline_author_id: selectedAuthor.id,
+            ...(profile?.role === "journalist" ? { status: journalistStatus } : {}),
           })
           .eq("id", editingId);
 
@@ -792,7 +799,7 @@ export default function AdminPage() {
         const slug = "news-" + Date.now().toString();
 
         const status = isAdmin && sponsored ? "draft" :
-          profile?.role === "admin" || profile?.role === "editor" ? "published" : "pending";
+          canManage ? "published" : journalistStatus;
 
         const { error } = await supabase
           .from("stories")
@@ -853,8 +860,8 @@ export default function AdminPage() {
 
   // Load news into editor
   function editStory(story: Story) {
-    if (!canManage) {
-      setMessage("সংবাদ Edit করার অনুমতি নেই।");
+    if (!canEditStory(story)) {
+      setMessage("এই সংবাদ Edit করার অনুমতি নেই।");
       return;
     }
 
@@ -1135,6 +1142,363 @@ export default function AdminPage() {
           {message}
         </p>
       )}
+
+
+      {/* TWO COLUMN EDITOR */}
+
+      <div className="cmsEditorLayout">
+
+        {/* LEFT: EDITOR */}
+
+        <section className="cmsPanel cmsEditorColumn">
+
+          <div className="cmsEditorHeading">
+            <div>
+              <h2>
+                {editingId ? "সংবাদ Edit করুন" : "নতুন সংবাদ তৈরি করুন"}
+              </h2>
+
+              <small>
+                {editingId
+                  ? "পুরোনো সংবাদের তথ্য পরিবর্তন করুন"
+                  : "সংবাদ লিখুন ও প্রয়োজনীয় তথ্য যুক্ত করুন"}
+              </small>
+            </div>
+
+            <span className="cmsLiveBadge">
+              {editingId ? "EDIT MODE" : "EDITOR"}
+            </span>
+          </div>
+
+          <form className="cmsForm" onSubmit={createStory}>
+
+            <label>
+              বাংলা শিরোনাম
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="সংবাদের বাংলা শিরোনাম লিখুন"
+              />
+            </label>
+
+            <button
+              type="button"
+              className="nb-auto-translate"
+              disabled={busy}
+              onClick={autoTranslateNews}
+            >
+              Auto Translate to English (Free)
+            </button>
+
+            <label>
+              English headline (ঐচ্ছিক)
+              <input
+                value={titleEn}
+                onChange={(e) => setTitleEn(e.target.value)}
+                placeholder="Enter English headline"
+              />
+            </label>
+
+            <label>
+              English excerpt (Optional)
+              <textarea
+                value={excerptEn}
+                onChange={(e) => setExcerptEn(e.target.value)}
+                placeholder="Enter English news summary"
+                rows={3}
+              />
+            </label>
+
+            <label>
+              English article (Optional)
+              <textarea
+                value={bodyEn}
+                onChange={(e) => setBodyEn(e.target.value)}
+                placeholder="Enter full English article"
+                rows={10}
+              />
+            </label>
+
+            <label>
+              বিভাগ
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {cats
+                  .filter(
+                    (c) =>
+                      !["agriculture", "fisheries", "livestock"].includes(c[1])
+                  )
+                  .map((c) => (
+                    <option value={c[1]} key={c[1]}>
+                      {c[0]}
+                    </option>
+                  ))}
+
+                <optgroup label="কৃষি ও গ্রামীণ অর্থনীতি">
+                  {cats
+                    .filter((c) =>
+                      ["agriculture", "fisheries", "livestock"].includes(c[1])
+                    )
+                    .map((c) => (
+                      <option value={c[1]} key={c[1]}>
+                        {c[0]}
+                      </option>
+                    ))}
+                </optgroup>
+              </select>
+            </label>
+
+            <label>
+              প্রতিবেদক / Byline
+              <select
+                value={bylineAuthorId}
+                onChange={(e) => setBylineAuthorId(e.target.value)}
+                required
+              >
+                <option value="">Author নির্বাচন করুন</option>
+                {authors
+                  .filter((author) => author.is_active)
+                  .map((author) => (
+                    <option value={author.id} key={author.id}>
+                      {author.display_name}
+                    </option>
+                  ))}
+              </select>
+              {canManage && (
+                <small>
+                  নতুন Reporter বা Desk যুক্ত করতে নিচের Author Management
+                  অংশ ব্যবহার করুন।
+                </small>
+              )}
+            </label>
+
+            <label>
+              সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)
+              <textarea
+                rows={3}
+                value={excerpt}
+                onChange={(e) => setExcerpt(e.target.value)}
+                placeholder="সংবাদের সংক্ষিপ্ত বিবরণ লিখুন..."
+              />
+            </label>
+
+            <label>
+              বিস্তারিত সংবাদ
+              <textarea
+                required
+                rows={10}
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder="সম্পূর্ণ সংবাদ এখানে লিখুন..."
+              />
+            </label>
+
+            {/* IMAGE UPLOAD */}
+
+            <div className="cmsImageUpload">
+              <h3>Featured Image</h3>
+              <p>সংবাদের প্রধান ছবি নির্বাচন করুন।</p>
+
+              {profile && ["admin", "editor", "journalist"].includes(profile.role) ? (
+                <>
+                  <label>
+                    ছবি নির্বাচন করুন
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleImageChange}
+                    />
+                  </label>
+
+                  <small>JPG, PNG, WEBP · সর্বোচ্চ 10 MB</small>
+
+                  {imagePreview && (
+                    <div className="cmsImagePreview">
+                      <img
+                        src={imagePreview}
+                        alt="News preview"
+                      />
+
+                      <div>
+                        <b>
+                          {imageFile?.name ||
+                            (existingImageUrl ? "বর্তমান ছবি" : "")}
+                        </b>
+
+                        {imageFile && (
+                          <small>
+                            {(imageFile.size / (1024 * 1024)).toFixed(2)} MB
+                          </small>
+                        )}
+
+                        <button
+                          type="button"
+                          className="secondaryBtn"
+                          onClick={removeImage}
+                          disabled={busy}
+                        >
+                          ছবি বাদ দিন
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p>
+                  ছবি Upload করার জন্য Admin অনুমতি প্রয়োজন।
+                </p>
+              )}
+            </div>
+
+            {isAdmin ? (
+              <div className="nb-sponsor-editor">
+                <h3>Sponsored Content</h3>
+                <label className="checkLabel">
+                  <input type="checkbox" checked={sponsored}
+                    disabled={busy || !!(editingStory?.is_sponsored && editingStory.status === "published")}
+                    onChange={e => { setSponsored(e.target.checked); if (e.target.checked) setBreaking(false); }} />
+                  অর্থপ্রদত্ত Sponsored Content হিসেবে চিহ্নিত করুন
+                </label>
+                {sponsored && <>
+                  <label>স্পনসরের নাম<input required maxLength={120} value={sponsorName}
+                    onChange={e => setSponsorName(e.target.value)} /></label>
+                  <label>স্পনসরের Website (ঐচ্ছিক)<input type="url" maxLength={2048}
+                    placeholder="https://..." value={sponsorUrl} onChange={e => setSponsorUrl(e.target.value)} /></label>
+                  <small>স্পনসরের পরিচয় পাঠকদের দেখানো হবে। নতুন Sponsored Content প্রথমে Draft হিসেবে সংরক্ষণ হবে; শুধু Admin প্রকাশ করতে পারবেন।</small>
+                </>}
+              </div>
+            ) : sponsored && <SponsorDisclosure sponsored sponsorName={sponsorName} language="bn" />}
+
+            <label className="checkLabel">
+              <input
+                type="checkbox"
+                checked={breaking && !sponsored}
+                disabled={sponsored}
+                onChange={(e) => setBreaking(e.target.checked)}
+              />
+              Breaking News হিসেবে চিহ্নিত করুন
+            </label>
+
+            <div className="cmsEditorActions">
+              {profile?.role === "journalist" ? (
+                <>
+                  <button type="submit" name="intent" value="draft" disabled={busy}>
+                    {busy ? "সংরক্ষণ হচ্ছে..." : "Save Draft"}
+                  </button>
+                  <button type="submit" name="intent" value="pending" disabled={busy}>
+                    {busy ? "জমা হচ্ছে..." : "Submit for Review"}
+                  </button>
+                </>
+              ) : (
+                <button type="submit" disabled={busy}>
+                  {busy
+                    ? "সংরক্ষণ হচ্ছে..."
+                    : editingId
+                    ? "পরিবর্তন Save করুন"
+                    : sponsored && isAdmin
+                    ? "Sponsored Draft সংরক্ষণ করুন"
+                    : canManage
+                    ? "সংবাদ প্রকাশ করুন"
+                    : "সম্পাদকের কাছে জমা দিন"}
+                </button>
+              )}
+
+              {editingId && (
+                <button
+                  type="button"
+                  className="secondaryBtn"
+                  disabled={busy}
+                  onClick={resetEditor}
+                >
+                  Edit বাতিল করুন
+                </button>
+              )}
+            </div>
+
+          </form>
+        </section>
+
+        {/* RIGHT: LIVE PREVIEW */}
+
+        <aside className="cmsLivePreview">
+
+          <div className="cmsPreviewHeader">
+            <div>
+              <span>LIVE PREVIEW</span>
+              <h2>সংবাদের প্রিভিউ</h2>
+            </div>
+
+            <span className="cmsLiveDot">● LIVE</span>
+          </div>
+
+          <div className="cmsPreviewPage">
+
+            <div className="cmsPreviewBrand">
+              <b>NEWSBLOOM BD</b>
+              <small>SEE BEYOND THE HEADLINES</small>
+            </div>
+
+            <div className="cmsPreviewCategory">
+              {categoryLabel(category)}
+            </div>
+
+            <SponsorDisclosure sponsored={sponsored} sponsorName={sponsorName} language="bn" />
+
+            {breaking && !sponsored && (
+              <div className="cmsPreviewBreaking">
+                BREAKING NEWS
+              </div>
+            )}
+
+            <h1>{previewTitle}</h1>
+
+            {titleEn && (
+              <p className="cmsPreviewEnglish">{titleEn}</p>
+            )}
+
+            <div className="cmsPreviewMeta">
+              প্রকাশিত: {formatDate(null)} · প্রতিবেদক:{" "}
+              {authors.find((author) => author.id === bylineAuthorId)?.display_name ||
+                "নির্বাচিত নয়"}
+            </div>
+
+            {imagePreview ? (
+              <img
+                className="cmsPreviewImage"
+                src={imagePreview}
+                alt={previewTitle}
+              />
+            ) : (
+              <div className="cmsPreviewImagePlaceholder">
+                <span>NEWSBLOOM BD</span>
+                <small>Featured Image Preview</small>
+              </div>
+            )}
+
+            <div className="cmsPreviewExcerpt">
+              {previewExcerpt}
+            </div>
+
+            <div className="cmsPreviewBody">
+              {previewBody}
+            </div>
+
+            <div className="cmsPreviewFooter">
+              NEWSBLOOM BD · SEE BEYOND THE HEADLINES
+            </div>
+          </div>
+
+          <p className="cmsPreviewNote">
+            এটি প্রকাশের আগের Live Preview। আপনার লেখা ও ছবি
+            পরিবর্তনের সঙ্গে সঙ্গে এখানে আপডেট হবে।
+          </p>
+
+        </aside>
+      </div>
 
 
       {/* EDITORIAL AUDIT LOG */}
@@ -1739,351 +2103,6 @@ export default function AdminPage() {
         </section>
       )}
 
-      {/* TWO COLUMN EDITOR */}
-
-      <div className="cmsEditorLayout">
-
-        {/* LEFT: EDITOR */}
-
-        <section className="cmsPanel cmsEditorColumn">
-
-          <div className="cmsEditorHeading">
-            <div>
-              <h2>
-                {editingId ? "সংবাদ Edit করুন" : "নতুন সংবাদ তৈরি করুন"}
-              </h2>
-
-              <small>
-                {editingId
-                  ? "পুরোনো সংবাদের তথ্য পরিবর্তন করুন"
-                  : "সংবাদ লিখুন ও প্রয়োজনীয় তথ্য যুক্ত করুন"}
-              </small>
-            </div>
-
-            <span className="cmsLiveBadge">
-              {editingId ? "EDIT MODE" : "EDITOR"}
-            </span>
-          </div>
-
-          <form className="cmsForm" onSubmit={createStory}>
-
-            <label>
-              বাংলা শিরোনাম
-              <input
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="সংবাদের বাংলা শিরোনাম লিখুন"
-              />
-            </label>
-
-            <button
-              type="button"
-              className="nb-auto-translate"
-              disabled={busy}
-              onClick={autoTranslateNews}
-            >
-              Auto Translate to English (Free)
-            </button>
-
-            <label>
-              English headline (ঐচ্ছিক)
-              <input
-                value={titleEn}
-                onChange={(e) => setTitleEn(e.target.value)}
-                placeholder="Enter English headline"
-              />
-            </label>
-
-            <label>
-              English excerpt (Optional)
-              <textarea
-                value={excerptEn}
-                onChange={(e) => setExcerptEn(e.target.value)}
-                placeholder="Enter English news summary"
-                rows={3}
-              />
-            </label>
-
-            <label>
-              English article (Optional)
-              <textarea
-                value={bodyEn}
-                onChange={(e) => setBodyEn(e.target.value)}
-                placeholder="Enter full English article"
-                rows={10}
-              />
-            </label>
-
-            <label>
-              বিভাগ
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {cats
-                  .filter(
-                    (c) =>
-                      !["agriculture", "fisheries", "livestock"].includes(c[1])
-                  )
-                  .map((c) => (
-                    <option value={c[1]} key={c[1]}>
-                      {c[0]}
-                    </option>
-                  ))}
-
-                <optgroup label="কৃষি ও গ্রামীণ অর্থনীতি">
-                  {cats
-                    .filter((c) =>
-                      ["agriculture", "fisheries", "livestock"].includes(c[1])
-                    )
-                    .map((c) => (
-                      <option value={c[1]} key={c[1]}>
-                        {c[0]}
-                      </option>
-                    ))}
-                </optgroup>
-              </select>
-            </label>
-
-            <label>
-              প্রতিবেদক / Byline
-              <select
-                value={bylineAuthorId}
-                onChange={(e) => setBylineAuthorId(e.target.value)}
-                required
-              >
-                <option value="">Author নির্বাচন করুন</option>
-                {authors
-                  .filter((author) => author.is_active)
-                  .map((author) => (
-                    <option value={author.id} key={author.id}>
-                      {author.display_name}
-                    </option>
-                  ))}
-              </select>
-              {canManage && (
-                <small>
-                  নতুন Reporter বা Desk যুক্ত করতে নিচের Author Management
-                  অংশ ব্যবহার করুন।
-                </small>
-              )}
-            </label>
-
-            <label>
-              সংক্ষিপ্ত বিবরণ (ঐচ্ছিক)
-              <textarea
-                rows={3}
-                value={excerpt}
-                onChange={(e) => setExcerpt(e.target.value)}
-                placeholder="সংবাদের সংক্ষিপ্ত বিবরণ লিখুন..."
-              />
-            </label>
-
-            <label>
-              বিস্তারিত সংবাদ
-              <textarea
-                required
-                rows={10}
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="সম্পূর্ণ সংবাদ এখানে লিখুন..."
-              />
-            </label>
-
-            {/* IMAGE UPLOAD */}
-
-            <div className="cmsImageUpload">
-              <h3>Featured Image</h3>
-              <p>সংবাদের প্রধান ছবি নির্বাচন করুন।</p>
-
-              {profile?.role === "admin" ? (
-                <>
-                  <label>
-                    ছবি নির্বাচন করুন
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleImageChange}
-                    />
-                  </label>
-
-                  <small>JPG, PNG, WEBP · সর্বোচ্চ 10 MB</small>
-
-                  {imagePreview && (
-                    <div className="cmsImagePreview">
-                      <img
-                        src={imagePreview}
-                        alt="News preview"
-                      />
-
-                      <div>
-                        <b>
-                          {imageFile?.name ||
-                            (existingImageUrl ? "বর্তমান ছবি" : "")}
-                        </b>
-
-                        {imageFile && (
-                          <small>
-                            {(imageFile.size / (1024 * 1024)).toFixed(2)} MB
-                          </small>
-                        )}
-
-                        <button
-                          type="button"
-                          className="secondaryBtn"
-                          onClick={removeImage}
-                          disabled={busy}
-                        >
-                          ছবি বাদ দিন
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <p>
-                  ছবি Upload করার জন্য Admin অনুমতি প্রয়োজন।
-                </p>
-              )}
-            </div>
-
-            {isAdmin ? (
-              <div className="nb-sponsor-editor">
-                <h3>Sponsored Content</h3>
-                <label className="checkLabel">
-                  <input type="checkbox" checked={sponsored}
-                    disabled={busy || !!(editingStory?.is_sponsored && editingStory.status === "published")}
-                    onChange={e => { setSponsored(e.target.checked); if (e.target.checked) setBreaking(false); }} />
-                  অর্থপ্রদত্ত Sponsored Content হিসেবে চিহ্নিত করুন
-                </label>
-                {sponsored && <>
-                  <label>স্পনসরের নাম<input required maxLength={120} value={sponsorName}
-                    onChange={e => setSponsorName(e.target.value)} /></label>
-                  <label>স্পনসরের Website (ঐচ্ছিক)<input type="url" maxLength={2048}
-                    placeholder="https://..." value={sponsorUrl} onChange={e => setSponsorUrl(e.target.value)} /></label>
-                  <small>স্পনসরের পরিচয় পাঠকদের দেখানো হবে। নতুন Sponsored Content প্রথমে Draft হিসেবে সংরক্ষণ হবে; শুধু Admin প্রকাশ করতে পারবেন।</small>
-                </>}
-              </div>
-            ) : sponsored && <SponsorDisclosure sponsored sponsorName={sponsorName} language="bn" />}
-
-            <label className="checkLabel">
-              <input
-                type="checkbox"
-                checked={breaking && !sponsored}
-                disabled={sponsored}
-                onChange={(e) => setBreaking(e.target.checked)}
-              />
-              Breaking News হিসেবে চিহ্নিত করুন
-            </label>
-
-            <div className="cmsEditorActions">
-              <button disabled={busy}>
-                {busy
-                  ? "সংরক্ষণ হচ্ছে..."
-                  : editingId
-                  ? "পরিবর্তন Save করুন"
-                  : sponsored && isAdmin
-                  ? "Sponsored Draft সংরক্ষণ করুন"
-                  : canManage
-                  ? "সংবাদ প্রকাশ করুন"
-                  : "সম্পাদকের কাছে জমা দিন"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  className="secondaryBtn"
-                  disabled={busy}
-                  onClick={resetEditor}
-                >
-                  Edit বাতিল করুন
-                </button>
-              )}
-            </div>
-
-          </form>
-        </section>
-
-        {/* RIGHT: LIVE PREVIEW */}
-
-        <aside className="cmsLivePreview">
-
-          <div className="cmsPreviewHeader">
-            <div>
-              <span>LIVE PREVIEW</span>
-              <h2>সংবাদের প্রিভিউ</h2>
-            </div>
-
-            <span className="cmsLiveDot">● LIVE</span>
-          </div>
-
-          <div className="cmsPreviewPage">
-
-            <div className="cmsPreviewBrand">
-              <b>NEWSBLOOM BD</b>
-              <small>SEE BEYOND THE HEADLINES</small>
-            </div>
-
-            <div className="cmsPreviewCategory">
-              {categoryLabel(category)}
-            </div>
-
-            <SponsorDisclosure sponsored={sponsored} sponsorName={sponsorName} language="bn" />
-
-            {breaking && !sponsored && (
-              <div className="cmsPreviewBreaking">
-                BREAKING NEWS
-              </div>
-            )}
-
-            <h1>{previewTitle}</h1>
-
-            {titleEn && (
-              <p className="cmsPreviewEnglish">{titleEn}</p>
-            )}
-
-            <div className="cmsPreviewMeta">
-              প্রকাশিত: {formatDate(null)} · প্রতিবেদক:{" "}
-              {authors.find((author) => author.id === bylineAuthorId)?.display_name ||
-                "নির্বাচিত নয়"}
-            </div>
-
-            {imagePreview ? (
-              <img
-                className="cmsPreviewImage"
-                src={imagePreview}
-                alt={previewTitle}
-              />
-            ) : (
-              <div className="cmsPreviewImagePlaceholder">
-                <span>NEWSBLOOM BD</span>
-                <small>Featured Image Preview</small>
-              </div>
-            )}
-
-            <div className="cmsPreviewExcerpt">
-              {previewExcerpt}
-            </div>
-
-            <div className="cmsPreviewBody">
-              {previewBody}
-            </div>
-
-            <div className="cmsPreviewFooter">
-              NEWSBLOOM BD · SEE BEYOND THE HEADLINES
-            </div>
-          </div>
-
-          <p className="cmsPreviewNote">
-            এটি প্রকাশের আগের Live Preview। আপনার লেখা ও ছবি
-            পরিবর্তনের সঙ্গে সঙ্গে এখানে আপডেট হবে।
-          </p>
-
-        </aside>
-      </div>
-
       {/* AUTHOR MANAGEMENT */}
 
       {canManage && (
@@ -2356,7 +2375,7 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {canManage && (
+                {(canManage || canEditStory(story)) && (
                   <div className="cmsStoryActions">
 
                     <button
@@ -2375,7 +2394,7 @@ export default function AdminPage() {
                           ? "cmsBreakingOnBtn"
                           : "cmsBreakingOffBtn"
                       }
-                      disabled={busy || story.status !== "published" || story.is_sponsored}
+                      disabled={!canManage || busy || story.status !== "published" || story.is_sponsored}
                       onClick={() => toggleBreaking(story)}
                       title={
                         story.status !== "published"
@@ -2391,7 +2410,7 @@ export default function AdminPage() {
                     <button
                       type="button"
                       className="cmsDeleteBtn"
-                      disabled={busy}
+                      disabled={!canManage || busy}
                       onClick={() => deleteStory(story)}
                     >
                       Delete
@@ -2406,7 +2425,7 @@ export default function AdminPage() {
                       <>
                         <button
                           type="button"
-                          disabled={busy || (story.is_sponsored && !isAdmin)}
+                          disabled={!canManage || busy || (story.is_sponsored && !isAdmin)}
                           onClick={() =>
                             changeStatus(story.id, "published")
                           }
@@ -2416,7 +2435,7 @@ export default function AdminPage() {
 
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={!canManage || busy}
                           className="cmsDeleteBtn"
                           onClick={() =>
                             changeStatus(story.id, "rejected")

@@ -2,7 +2,7 @@
 
 import SiteLogo from "@/app/SiteLogo";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import Link from "next/link";
 import ArticleLink from "../../ArticleLink";
@@ -75,6 +75,7 @@ export default function ArticleContent({
   ads = {},
   canonicalUrl,
   pageLanguage,
+  deferredExtras,
 }: {
   story: Story;
   viewTicket: string | null;
@@ -82,6 +83,7 @@ export default function ArticleContent({
   ads?: PublicAds;
   canonicalUrl: string;
   pageLanguage?: "bn" | "en";
+  deferredExtras?: ReactNode;
 }) {
   const { lang: preferredLanguage, setLang } = useLanguage();
 
@@ -456,6 +458,8 @@ export default function ArticleContent({
           </div>
         </section>
       )}
+
+      {deferredExtras}
 
       <div className="article-footer">
         <Link href="/">
