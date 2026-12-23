@@ -1143,6 +1143,155 @@ export default function AdminPage() {
         </p>
       )}
 
+      {/* NEWS MANAGEMENT */}
+
+      <section className="cmsPanel">
+
+        <div className="cmsManagementHeader">
+          <div>
+            <h2>সংবাদ ব্যবস্থাপনা</h2>
+            <p>
+              সর্বশেষ {stories.length} টি সংবাদ · Sponsored {stories.filter(story => story.is_sponsored).length} টি
+            </p>
+          </div>
+          <select aria-label="সংবাদের ধরন" value={newsFilter}
+            onChange={e => setNewsFilter(e.target.value as typeof newsFilter)}>
+            <option value="all">সব কনটেন্ট</option>
+            <option value="editorial">Editorial News</option>
+            <option value="sponsored">Sponsored Content</option>
+          </select>
+        </div>
+
+        {filteredStories.length === 0 ? (
+          <p>এখনো কোনো সংবাদ পাওয়া যায়নি।</p>
+        ) : (
+          <div className="cmsStories">
+
+            {filteredStories.map((story) => (
+              <div className="cmsStory" key={story.id}>
+
+                <div className="cmsStoryInfo">
+                  <b>{story.title_bn}</b>
+
+                  <small>
+                    {categoryLabel(story.category)} ·{" "}
+                    {authors.find((author) => author.id === story.byline_author_id)?.display_name ||
+                      "Author নির্ধারিত নয়"} ·{" "}
+                    {story.status} ·{" "}
+                    {formatDate(story.created_at)}
+                  </small>
+
+                  <div className="cmsStoryBadges">
+                    <SponsoredBadge sponsored={story.is_sponsored} language="bn" />
+                    {story.is_sponsored && <small>স্পনসর: {story.sponsor_name}</small>}
+                    {story.status === "draft" && <span className="cmsStatusPending">Draft</span>}
+                    {story.status === "published" && (
+                      <span className="cmsStatusPublished">
+                        Published
+                      </span>
+                    )}
+
+                    {story.status === "pending" && (
+                      <span className="cmsStatusPending">
+                        Pending
+                      </span>
+                    )}
+
+                    {story.status === "rejected" && (
+                      <span className="cmsStatusRejected">
+                        Rejected
+                      </span>
+                    )}
+
+                    {story.is_breaking && (
+                      <span className="cmsStatusBreaking">
+                        BREAKING
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {(canManage || canEditStory(story)) && (
+                  <div className="cmsStoryActions">
+
+                    <button
+                      type="button"
+                      className="cmsEditBtn"
+                      disabled={busy}
+                      onClick={() => editStory(story)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      className={
+                        story.is_breaking
+                          ? "cmsBreakingOnBtn"
+                          : "cmsBreakingOffBtn"
+                      }
+                      disabled={!canManage || busy || story.status !== "published" || story.is_sponsored}
+                      onClick={() => toggleBreaking(story)}
+                      title={
+                        story.status !== "published"
+                          ? "প্রকাশিত সংবাদে এই অপশন ব্যবহার করা যাবে"
+                          : ""
+                      }
+                    >
+                      {story.is_breaking
+                        ? "Breaking OFF"
+                        : "Breaking ON"}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="cmsDeleteBtn"
+                      disabled={!canManage || busy}
+                      onClick={() => deleteStory(story)}
+                    >
+                      Delete
+                    </button>
+
+                    {story.is_sponsored && story.status === "published" && isAdmin && (
+                      <button type="button" className="secondaryBtn" disabled={busy}
+                        onClick={() => changeStatus(story.id, "draft")}>Unpublish</button>
+                    )}
+
+                    {(story.status === "pending" || story.status === "draft") && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={!canManage || busy || (story.is_sponsored && !isAdmin)}
+                          onClick={() =>
+                            changeStatus(story.id, "published")
+                          }
+                        >
+                          Publish
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={!canManage || busy}
+                          className="cmsDeleteBtn"
+                          onClick={() =>
+                            changeStatus(story.id, "rejected")
+                          }
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+
+              </div>
+            ))}
+
+          </div>
+        )}
+      </section>
+
+
 
       {/* TWO COLUMN EDITOR */}
 
@@ -2307,153 +2456,7 @@ export default function AdminPage() {
         </section>
       )}
 
-      {/* NEWS MANAGEMENT */}
 
-      <section className="cmsPanel">
-
-        <div className="cmsManagementHeader">
-          <div>
-            <h2>সংবাদ ব্যবস্থাপনা</h2>
-            <p>
-              সর্বশেষ {stories.length} টি সংবাদ · Sponsored {stories.filter(story => story.is_sponsored).length} টি
-            </p>
-          </div>
-          <select aria-label="সংবাদের ধরন" value={newsFilter}
-            onChange={e => setNewsFilter(e.target.value as typeof newsFilter)}>
-            <option value="all">সব কনটেন্ট</option>
-            <option value="editorial">Editorial News</option>
-            <option value="sponsored">Sponsored Content</option>
-          </select>
-        </div>
-
-        {filteredStories.length === 0 ? (
-          <p>এখনো কোনো সংবাদ পাওয়া যায়নি।</p>
-        ) : (
-          <div className="cmsStories">
-
-            {filteredStories.map((story) => (
-              <div className="cmsStory" key={story.id}>
-
-                <div className="cmsStoryInfo">
-                  <b>{story.title_bn}</b>
-
-                  <small>
-                    {categoryLabel(story.category)} ·{" "}
-                    {authors.find((author) => author.id === story.byline_author_id)?.display_name ||
-                      "Author নির্ধারিত নয়"} ·{" "}
-                    {story.status} ·{" "}
-                    {formatDate(story.created_at)}
-                  </small>
-
-                  <div className="cmsStoryBadges">
-                    <SponsoredBadge sponsored={story.is_sponsored} language="bn" />
-                    {story.is_sponsored && <small>স্পনসর: {story.sponsor_name}</small>}
-                    {story.status === "draft" && <span className="cmsStatusPending">Draft</span>}
-                    {story.status === "published" && (
-                      <span className="cmsStatusPublished">
-                        Published
-                      </span>
-                    )}
-
-                    {story.status === "pending" && (
-                      <span className="cmsStatusPending">
-                        Pending
-                      </span>
-                    )}
-
-                    {story.status === "rejected" && (
-                      <span className="cmsStatusRejected">
-                        Rejected
-                      </span>
-                    )}
-
-                    {story.is_breaking && (
-                      <span className="cmsStatusBreaking">
-                        BREAKING
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {(canManage || canEditStory(story)) && (
-                  <div className="cmsStoryActions">
-
-                    <button
-                      type="button"
-                      className="cmsEditBtn"
-                      disabled={busy}
-                      onClick={() => editStory(story)}
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      type="button"
-                      className={
-                        story.is_breaking
-                          ? "cmsBreakingOnBtn"
-                          : "cmsBreakingOffBtn"
-                      }
-                      disabled={!canManage || busy || story.status !== "published" || story.is_sponsored}
-                      onClick={() => toggleBreaking(story)}
-                      title={
-                        story.status !== "published"
-                          ? "প্রকাশিত সংবাদে এই অপশন ব্যবহার করা যাবে"
-                          : ""
-                      }
-                    >
-                      {story.is_breaking
-                        ? "Breaking OFF"
-                        : "Breaking ON"}
-                    </button>
-
-                    <button
-                      type="button"
-                      className="cmsDeleteBtn"
-                      disabled={!canManage || busy}
-                      onClick={() => deleteStory(story)}
-                    >
-                      Delete
-                    </button>
-
-                    {story.is_sponsored && story.status === "published" && isAdmin && (
-                      <button type="button" className="secondaryBtn" disabled={busy}
-                        onClick={() => changeStatus(story.id, "draft")}>Unpublish</button>
-                    )}
-
-                    {(story.status === "pending" || story.status === "draft") && (
-                      <>
-                        <button
-                          type="button"
-                          disabled={!canManage || busy || (story.is_sponsored && !isAdmin)}
-                          onClick={() =>
-                            changeStatus(story.id, "published")
-                          }
-                        >
-                          Publish
-                        </button>
-
-                        <button
-                          type="button"
-                          disabled={!canManage || busy}
-                          className="cmsDeleteBtn"
-                          onClick={() =>
-                            changeStatus(story.id, "rejected")
-                          }
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
-
-              </div>
-            ))}
-
-          </div>
-        )}
-      </section>
 
     </main>
   );
