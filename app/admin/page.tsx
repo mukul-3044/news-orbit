@@ -1124,6 +1124,15 @@ export default function AdminPage() {
           </button>
         </form>
 
+        <p style={{ marginTop: "16px" }}>
+          <a
+            href="/auth/forgot-password"
+            style={{ textDecoration: "underline" }}
+          >
+            পাসওয়ার্ড ভুলে গেছেন?
+          </a>
+        </p>
+
         {message && <p className="cmsMessage">{message}</p>}
       </main>
     );
