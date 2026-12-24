@@ -17,6 +17,7 @@ import UserRoleManagement from "./UserRoleManagement";
 import { translateToEnglish } from "@/lib/free-translate";
 
 type Story = {
+  author_id: string | null;
   id: string;
   title_bn: string;
   title_en: string;
@@ -165,7 +166,7 @@ const ALLOWED_TYPES = [
 ];
 
 const SELECT_FIELDS =
-  "id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,is_sponsored,sponsor_name,sponsor_url,published_at,created_at,byline_author_id";
+  "id,title_bn,title_en,excerpt_bn,excerpt_en,body_bn,body_en,category,image_url,status,slug,is_breaking,is_sponsored,sponsor_name,sponsor_url,published_at,created_at,byline_author_id,author_id";
 
 const AUTHOR_TYPES = [
   ["reporter", "প্রতিবেদক"],
@@ -195,6 +196,12 @@ export default function AdminPage() {
   const [password, setPassword] = useState("");
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+
+  const [journalistPermission, setJournalistPermission] = useState<{
+    user_id: string;
+    author_id: string;
+    can_publish: boolean;
+  } | null>(null);
 
   const [stories, setStories] = useState<Story[]>([]);
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
@@ -244,6 +251,58 @@ export default function AdminPage() {
 
   const editingStory = stories.find(story => story.id === editingId);
   const isAdmin = profile?.role === "admin";
+  const isJournalist = profile?.role === "journalist";
+
+  const journalistApproved = Boolean(
+    isJournalist &&
+    journalistPermission?.user_id === user?.id &&
+    journalistPermission?.can_publish &&
+    authors.some(a =>
+      a.id === journalistPermission?.author_id && a.is_active
+    )
+  );
+
+  const canPublish = canManage || journalistApproved;
+  const canUploadImage = isAdmin || journalistApproved;
+
+  function canEditStory(story: Story) {
+    return canManage || Boolean(
+      journalistApproved &&
+      story.author_id === user?.id &&
+      story.status === "published" &&
+      !story.is_sponsored &&
+      story.byline_author_id === journalistPermission?.author_id
+    );
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    setJournalistPermission(null);
+
+    async function loadPermission() {
+      if (!supabase || !user?.id || !isJournalist) return;
+
+      const { data, error } = await supabase
+        .from("journalist_permissions")
+        .select("user_id,author_id,can_publish")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (!cancelled && !error) {
+        setJournalistPermission(data);
+      }
+    }
+
+    void loadPermission();
+
+    return () => { cancelled = true; };
+  }, [supabase, user?.id, isJournalist]);
+
+  useEffect(() => {
+    if (journalistApproved && journalistPermission) {
+      setBylineAuthorId(journalistPermission.author_id);
+    }
+  }, [journalistApproved, journalistPermission, editingId, bylineAuthorId]);
   const filteredStories = stories.filter(story =>
     newsFilter === "all" || (newsFilter === "sponsored" ? story.is_sponsored : !story.is_sponsored)
   );
@@ -370,9 +429,15 @@ export default function AdminPage() {
 
     }
 
-    const { data, error } = await supabase
+    let storyQuery = supabase
       .from("stories")
-      .select(SELECT_FIELDS)
+      .select(SELECT_FIELDS);
+
+    if (loadedProfile.role === "journalist") {
+      storyQuery = storyQuery.eq("author_id", user.id);
+    }
+
+    const { data, error } = await storyQuery
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -694,13 +759,13 @@ export default function AdminPage() {
 
     if (!supabase || !user || busy) return;
 
-    if (editingId && !canManage) {
+    if (editingId && (!editingStory || !canEditStory(editingStory))) {
       setMessage("সংবাদ Edit করার অনুমতি নেই।");
       return;
     }
 
-    if (imageFile && profile?.role !== "admin") {
-      setMessage("শুধু Admin সংবাদে ছবি Upload করতে পারবেন।");
+    if (imageFile && !canUploadImage) {
+      setMessage("ছবি Upload করার অনুমতি নেই।");
       return;
     }
 
@@ -731,7 +796,8 @@ export default function AdminPage() {
 
     // Validate the selected publication author before either INSERT or UPDATE.
     const selectedAuthor = authors.find(
-      (author) => author.id === bylineAuthorId && author.is_active
+      (author) => author.id === bylineAuthorId && author.is_active &&
+      (!journalistApproved || author.id === journalistPermission?.author_id)
     );
 
     if (!selectedAuthor) {
@@ -767,7 +833,7 @@ export default function AdminPage() {
             excerpt_bn: excerpt.trim() || "",
             body_bn: body.trim(),
             category,
-            is_breaking: sponsored ? false : breaking,
+            is_breaking: isJournalist ? (editingStory?.is_breaking ?? false) : sponsored ? false : breaking,
             ...sponsorFields,
             image_url: uploaded?.url || existingImageUrl,
             byline_author_id: selectedAuthor.id,
@@ -792,7 +858,7 @@ export default function AdminPage() {
         const slug = "news-" + Date.now().toString();
 
         const status = isAdmin && sponsored ? "draft" :
-          profile?.role === "admin" || profile?.role === "editor" ? "published" : "pending";
+          canPublish ? "published" : "pending";
 
         const { error } = await supabase
           .from("stories")
@@ -807,7 +873,7 @@ export default function AdminPage() {
             body_bn: body.trim(),
             category,
             status,
-            is_breaking: sponsored ? false : breaking,
+            is_breaking: isJournalist ? (editingStory?.is_breaking ?? false) : sponsored ? false : breaking,
             ...sponsorFields,
             image_url: uploaded?.url || null,
             author_id: user.id,
@@ -853,7 +919,7 @@ export default function AdminPage() {
 
   // Load news into editor
   function editStory(story: Story) {
-    if (!canManage) {
+    if (!canEditStory(story)) {
       setMessage("সংবাদ Edit করার অনুমতি নেই।");
       return;
     }
@@ -1136,6 +1202,14 @@ export default function AdminPage() {
         </p>
       )}
 
+      {isJournalist && (
+        <p className="cmsMessage" role="status">
+          {journalistApproved
+            ? "Direct Publishing সক্রিয় — আপনি নিজের সংবাদ প্রকাশ ও সম্পাদনা করতে পারবেন।"
+            : "Direct Publishing সক্রিয় নয় — Admin-এর অনুমোদন প্রয়োজন।"}
+        </p>
+      )}
+
       {/* TWO COLUMN EDITOR */}
 
       <div className="cmsEditorLayout">
@@ -1247,6 +1321,7 @@ export default function AdminPage() {
               প্রতিবেদক / Byline
               <select
                 value={bylineAuthorId}
+                disabled={journalistApproved}
                 onChange={(e) => setBylineAuthorId(e.target.value)}
                 required
               >
@@ -1294,7 +1369,7 @@ export default function AdminPage() {
               <h3>Featured Image</h3>
               <p>সংবাদের প্রধান ছবি নির্বাচন করুন।</p>
 
-              {profile?.role === "admin" ? (
+              {canUploadImage ? (
                 <>
                   <label>
                     ছবি নির্বাচন করুন
@@ -1369,7 +1444,7 @@ export default function AdminPage() {
               <input
                 type="checkbox"
                 checked={breaking && !sponsored}
-                disabled={sponsored}
+                disabled={sponsored || !canManage}
                 onChange={(e) => setBreaking(e.target.checked)}
               />
               Breaking News হিসেবে চিহ্নিত করুন
@@ -1383,7 +1458,7 @@ export default function AdminPage() {
                   ? "পরিবর্তন Save করুন"
                   : sponsored && isAdmin
                   ? "Sponsored Draft সংরক্ষণ করুন"
-                  : canManage
+                  : canPublish
                   ? "সংবাদ প্রকাশ করুন"
                   : "সম্পাদকের কাছে জমা দিন"}
               </button>
@@ -1548,6 +1623,19 @@ export default function AdminPage() {
                     )}
                   </div>
                 </div>
+
+                {!canManage && canEditStory(story) && (
+                  <div className="cmsStoryActions">
+                    <button
+                      type="button"
+                      className="cmsEditBtn"
+                      disabled={busy}
+                      onClick={() => editStory(story)}
+                    >
+                      Edit
+                    </button>
+                  </div>
+                )}
 
                 {canManage && (
                   <div className="cmsStoryActions">
