@@ -93,10 +93,13 @@ export default async function EnglishArticlePage(
     notFound();
   }
 
-  const [relatedStories, ads] = await Promise.all([
-    getRelatedStories(story.category, story.slug),
-    story.is_sponsored ? Promise.resolve({}) : getPublicAds(["article_top", "article_inline", "article_bottom"]),
-  ]);
+  const relatedStoriesPromise = getRelatedStories(
+    story.category, story.slug
+  ).catch(() => []);
+
+  const adsPromise = story.is_sponsored
+    ? Promise.resolve({})
+    : getPublicAds(["article_top", "article_inline", "article_bottom"]);
 
   const canonicalUrl =
     `${SITE_URL}/en/news/${encodeURIComponent(story.slug)}`;
@@ -153,8 +156,8 @@ export default async function EnglishArticlePage(
       <ArticleContent
         story={story}
         viewTicket={issueViewTicket(story.slug)}
-        relatedStories={relatedStories}
-        ads={ads}
+        relatedStoriesPromise={relatedStoriesPromise}
+        adsPromise={adsPromise}
         canonicalUrl={canonicalUrl}
         pageLanguage="en"
       />

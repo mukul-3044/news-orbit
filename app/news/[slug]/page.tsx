@@ -136,10 +136,13 @@ export default async function NewsArticlePage(
 
   if (!story) notFound();
 
-  const [relatedStories, ads] = await Promise.all([
-    getRelatedStories(story.category, story.slug),
-    story.is_sponsored ? Promise.resolve({}) : getPublicAds(["article_top", "article_inline", "article_bottom"]),
-  ]);
+  const relatedStoriesPromise = getRelatedStories(
+    story.category, story.slug
+  ).catch(() => []);
+
+  const adsPromise = story.is_sponsored
+    ? Promise.resolve({})
+    : getPublicAds(["article_top", "article_inline", "article_bottom"]);
 
   const dateValue = story.published_at || story.created_at;
   const date = formatDate(dateValue);
@@ -213,8 +216,8 @@ export default async function NewsArticlePage(
       <ArticleContent
         story={story}
         viewTicket={issueViewTicket(story.slug)}
-        relatedStories={relatedStories}
-        ads={ads}
+        relatedStoriesPromise={relatedStoriesPromise}
+        adsPromise={adsPromise}
         canonicalUrl={canonicalUrl}
         pageLanguage="bn"
       />
