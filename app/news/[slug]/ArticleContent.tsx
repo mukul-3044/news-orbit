@@ -2,7 +2,7 @@
 
 import SiteLogo from "@/app/SiteLogo";
 
-import { useEffect } from "react";
+import { Suspense, use, useEffect } from "react";
 
 import Link from "next/link";
 import ArticleLink from "../../ArticleLink";
@@ -68,18 +68,42 @@ const categories: Record<string, [string, string]> = {
   education: ["শিক্ষা", "Education"],
 };
 
+
+function DeferredAd({
+  promise,
+  placement,
+  language,
+}: {
+  promise: Promise<PublicAds>;
+  placement: "article_top" | "article_inline" | "article_bottom";
+  language: "bn" | "en";
+}) {
+  const ads = use(promise);
+  return <PublicAdBanner ad={ads[placement]} language={language} />;
+}
+
+function DeferredRelated({
+  promise,
+  render,
+}: {
+  promise: Promise<RelatedStory[]>;
+  render: (stories: RelatedStory[]) => React.ReactNode;
+}) {
+  return <>{render(use(promise))}</>;
+}
+
 export default function ArticleContent({
   story,
   viewTicket,
-  relatedStories,
-  ads = {},
+  relatedStoriesPromise,
+  adsPromise,
   canonicalUrl,
   pageLanguage,
 }: {
   story: Story;
   viewTicket: string | null;
-  relatedStories: RelatedStory[];
-  ads?: PublicAds;
+  relatedStoriesPromise: Promise<RelatedStory[]>;
+  adsPromise: Promise<PublicAds>;
   canonicalUrl: string;
   pageLanguage?: "bn" | "en";
 }) {
@@ -247,7 +271,7 @@ export default function ArticleContent({
   ).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB");
 
   const category = categoryLabel(story.category);
-  const inlineBreak = body && !story.is_sponsored && ads.article_inline ? findInlineAdBreak(body) : null;
+  const inlineBreak = body && !story.is_sponsored ? findInlineAdBreak(body) : null;
 
   return (
     <main className="article-page" lang={lang}>
@@ -383,7 +407,7 @@ export default function ArticleContent({
         </div>
       )}
 
-      {!story.is_sponsored && <PublicAdBanner ad={ads.article_top} language={lang} />}
+      {!story.is_sponsored && <Suspense fallback={null}><DeferredAd promise={adsPromise} placement="article_top" language={lang} /></Suspense>}
 
       <div
         className="article-body"
@@ -392,7 +416,7 @@ export default function ArticleContent({
         {body && inlineBreak !== null ? (
           <>
             {body.slice(0, inlineBreak)}
-            <PublicAdBanner ad={ads.article_inline} language={lang} />
+            <Suspense fallback={null}><DeferredAd promise={adsPromise} placement="article_inline" language={lang} /></Suspense>
             {body.slice(inlineBreak)}
           </>
         ) : body || t(
@@ -408,9 +432,12 @@ export default function ArticleContent({
         </div>
       )}
 
-      {!story.is_sponsored && <PublicAdBanner ad={ads.article_bottom} language={lang} />}
+      {!story.is_sponsored && <Suspense fallback={null}><DeferredAd promise={adsPromise} placement="article_bottom" language={lang} /></Suspense>}
 
-      {relatedStories.length > 0 && (
+      <Suspense fallback={null}>
+        <DeferredRelated
+          promise={relatedStoriesPromise}
+          render={relatedStories => relatedStories.length > 0 && (
         <section className="nb-related">
 
           <h2>{t("সম্পর্কিত সংবাদ", "Related News")}</h2>
@@ -455,7 +482,9 @@ export default function ArticleContent({
             })}
           </div>
         </section>
-      )}
+          )}
+        />
+      </Suspense>
 
       <div className="article-footer">
         <Link href="/">
