@@ -390,7 +390,13 @@ export default function ArticleContent({
 
       {story.image_url ? (
         <figure className="article-image">
-          <img src={story.image_url} alt={title} />
+          <img
+            src={story.image_url}
+            alt={title}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+          />
           <figcaption>
             {t("ছবি", "Photo")}: NEWSBLOOM BD
           </figcaption>

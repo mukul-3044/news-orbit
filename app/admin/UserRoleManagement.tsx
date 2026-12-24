@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase-browser";
+import JournalistPermission from "./JournalistPermission";
 
 type Role = "admin" | "editor" | "journalist";
 
@@ -302,7 +303,7 @@ export default function UserRoleManagement() {
           }}>
             <thead>
               <tr>
-                {["User", "Email", "Role", "Change Role", "Account", "Action"].map(label => (
+                {["User", "Email", "Role", "Publishing Permission", "Change Role", "Account", "Action"].map(label => (
                   <th key={label} style={{
                     padding: 10,
                     textAlign: "left",
@@ -333,6 +334,15 @@ export default function UserRoleManagement() {
 
                     <td style={{ padding: 10, borderBottom: "1px solid #eee" }}>
                       {user.role}
+                    </td>
+
+                    <td style={{ padding: 10, borderBottom: "1px solid #eee" }}>
+                      {user.role === "journalist" ? (
+                        <JournalistPermission
+                          userId={user.id}
+                          active={user.active}
+                        />
+                      ) : "—"}
                     </td>
 
                     <td style={{ padding: 10, borderBottom: "1px solid #eee" }}>
