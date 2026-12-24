@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
           email.trim().toLowerCase(),
           {
             redirectTo:
-              "https://www.newsbloombd.com/auth/callback",
+              `${window.location.origin}/auth/callback`,
           }
         );
 
