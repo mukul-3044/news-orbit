@@ -11,7 +11,7 @@ export const getStory = cache(async (slug: string) => {
   const { data, error } = await supabase
     .from("stories")
     .select(
-      "id, slug, title_bn, title_en, excerpt_bn, excerpt_en, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at, updated_at, is_sponsored, sponsor_name, sponsor_url"
+      "id, slug, title_bn, title_en, excerpt_bn, excerpt_en, body_bn, body_en, category, image_url, author_id, byline_author_id, published_at, created_at, updated_at, is_sponsored, sponsor_name, sponsor_url, byline_author:authors!stories_byline_author_id_fkey(display_name, author_type, slug, bio, is_active)"
     )
     .eq("slug", slug)
     .eq("status", "published")
@@ -24,20 +24,27 @@ export const getStory = cache(async (slug: string) => {
   let authorBio: string | null = null;
   let authorSlug: string | null = null;
 
-  // First priority: selected publication byline
-  if (data.byline_author_id) {
-    const { data: author } = await supabase
-      .from("authors")
-      .select("display_name, author_type, slug, bio, is_active")
-      .eq("id", data.byline_author_id)
-      .maybeSingle();
+  // First priority: selected publication byline.
+  // Fetch through the existing foreign-key relationship in the story query.
+  const authorValue = data.byline_author as unknown;
 
-    if (author) {
-      authorName = author.display_name;
-      authorType = author.author_type;
-      authorBio = author.bio;
-      authorSlug = author.is_active ? author.slug : null;
-    }
+  const author = (
+    Array.isArray(authorValue)
+      ? authorValue[0]
+      : authorValue
+  ) as {
+    display_name: string;
+    author_type: string;
+    slug: string;
+    bio: string | null;
+    is_active: boolean;
+  } | null;
+
+  if (author) {
+    authorName = author.display_name;
+    authorType = author.author_type;
+    authorBio = author.bio;
+    authorSlug = author.is_active ? author.slug : null;
   }
 
   // Legacy fallback for older stories
