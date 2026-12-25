@@ -263,7 +263,7 @@ export default function AdminPage() {
   );
 
   const canPublish = canManage || journalistApproved;
-  const canUploadImage = isAdmin || journalistApproved;
+  const canUploadImage = canManage || isJournalist;
 
   function canEditStory(story: Story) {
     return canManage || Boolean(
@@ -1123,6 +1123,15 @@ export default function AdminPage() {
             {busy ? "অপেক্ষা করুন..." : "লগইন"}
           </button>
         </form>
+
+        <p style={{ marginTop: "16px" }}>
+          <a
+            href="/auth/forgot-password"
+            style={{ textDecoration: "underline" }}
+          >
+            পাসওয়ার্ড ভুলে গেছেন?
+          </a>
+        </p>
 
         {message && <p className="cmsMessage">{message}</p>}
       </main>

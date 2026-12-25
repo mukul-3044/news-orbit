@@ -168,9 +168,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const preview = process.env.VERCEL_ENV === "preview";
+    const previewHost = process.env.VERCEL_URL;
+
+    if (preview && !previewHost) {
+      return NextResponse.json(
+        { error: "Preview authentication URL is not configured." },
+        { status: 500 }
+      );
+    }
+
+    const authRedirect = preview
+      ? `https://${previewHost}/auth/callback`
+      : "https://www.newsbloombd.com/auth/callback";
+
     const { data, error } = await admin.auth.admin.inviteUserByEmail(
       email,
-      { data: { full_name: fullName } }
+      {
+        data: { full_name: fullName },
+        redirectTo:
+          authRedirect
+      }
     );
 
     if (error) {
