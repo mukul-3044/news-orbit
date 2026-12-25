@@ -93,6 +93,18 @@ export default function PasswordForm({
       return;
     }
 
+    if (
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password) ||
+      !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(password)
+    ) {
+      setMessage(
+        "পাসওয়ার্ডে অন্তত একটি বড় হাতের ইংরেজি অক্ষর, একটি ছোট হাতের ইংরেজি অক্ষর, একটি সংখ্যা এবং একটি বিশেষ চিহ্ন থাকতে হবে।"
+      );
+      return;
+    }
+
     if (password !== confirm) {
       setMessage("দুটি পাসওয়ার্ড মিলছে না।");
       return;
@@ -213,6 +225,7 @@ export default function PasswordForm({
             <input
               type="password"
               autoComplete="new-password"
+              aria-describedby="password-policy-help"
               minLength={12}
               required
               disabled={busy}
@@ -222,6 +235,14 @@ export default function PasswordForm({
               }
             />
           </label>
+
+          <p id="password-policy-help">
+            পাসওয়ার্ড কমপক্ষে ১২ অক্ষরের হতে হবে।
+            অন্তত একটি বড় হাতের ইংরেজি অক্ষর (A-Z),
+            একটি ছোট হাতের ইংরেজি অক্ষর (a-z),
+            একটি সংখ্যা (0-9) এবং একটি বিশেষ চিহ্ন
+            (!@#$%) ব্যবহার করুন।
+          </p>
 
           <label>
             পাসওয়ার্ড নিশ্চিত করুন
