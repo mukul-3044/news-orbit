@@ -263,7 +263,7 @@ export default function AdminPage() {
   );
 
   const canPublish = canManage || journalistApproved;
-  const canUploadImage = isAdmin || journalistApproved;
+  const canUploadImage = canManage || isJournalist;
 
   function canEditStory(story: Story) {
     return canManage || Boolean(
